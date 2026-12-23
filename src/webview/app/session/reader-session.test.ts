@@ -1,6 +1,11 @@
 import { describe, expect, test } from "bun:test";
 import type { DocumentRef, Note, PickFileInput, Suggestion } from "@mdreadr/domain";
-import { apiErrorMessage, type LoadNotesResult, type ReaderApi, unwrap } from "./reader-api.ts";
+import {
+  apiErrorMessage,
+  dataOrThrow,
+  type LoadNotesResult,
+  type ReaderApi,
+} from "./reader-api.ts";
 import {
   loadNotesFlow,
   pickDocumentFlow,
@@ -218,13 +223,13 @@ describe("apiErrorMessage", () => {
   });
 });
 
-describe("unwrap", () => {
+describe("dataOrThrow", () => {
   test("throws a normalized Error when res.error is set", () => {
-    expect(() => unwrap({ data: null, error: { error: "boom" } })).toThrow("boom");
+    expect(() => dataOrThrow({ data: null, error: { error: "boom" } })).toThrow("boom");
   });
 
   test("returns data unchanged when there is no error", () => {
-    expect(unwrap({ data: { ok: true }, error: null })).toEqual({ ok: true });
+    expect(dataOrThrow({ data: { ok: true }, error: null })).toEqual({ ok: true });
   });
 });
 

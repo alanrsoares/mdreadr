@@ -1,4 +1,5 @@
 import { Icon } from "@astryxdesign/core/Icon";
+import tw, { cva } from "@styled-cva/react";
 import type { KeyboardEvent, MouseEvent } from "react";
 import { XMarkIcon } from "../icons.ts";
 import { fileIcon } from "./file-icons.ts";
@@ -11,6 +12,61 @@ type TabStripProps = {
   dirtyIds: ReadonlySet<string>;
   onActivate: (id: string) => void;
   onRequestClose: (id: string) => void;
+};
+
+const Tab = tw.div(
+  [
+    "group relative flex h-full cursor-pointer items-center gap-2",
+    "border-r border-(--color-border) px-3 text-xs transition-colors",
+    "duration-(--duration-fast) ease-(--ease-standard) outline-none",
+    "focus-visible:ring-1 focus-visible:ring-(--color-text-accent)",
+    "focus-visible:ring-inset",
+  ],
+  {
+    variants: {
+      $isActive: {
+        true: "bg-(--reader-paper-bg) font-medium text-(--color-text-primary)",
+        false: [
+          "bg-transparent text-(--color-text-secondary)",
+          "hover:bg-(--color-background-muted)",
+          "hover:text-(--color-text-primary)",
+        ],
+      },
+    },
+  },
+);
+
+const tabIcon = cva("shrink-0 transition-colors", {
+  variants: {
+    $isActive: {
+      true: "text-(--color-text-accent)",
+      false: "text-(--color-text-secondary) opacity-60 group-hover:opacity-100",
+    },
+  },
+});
+
+const CloseButton = tw.button(
+  [
+    "grid size-4.5 place-items-center rounded-(--radius-inner)",
+    "text-(--color-text-secondary) transition-all",
+    "duration-(--duration-fast) hover:bg-(--color-background-muted)",
+    "hover:text-(--color-text-primary) focus:opacity-100",
+  ],
+  {
+    variants: {
+      $reveal: {
+        // Takes the place of the unsaved dot, so it stays out of the way of it.
+        dirty: "absolute inset-0 opacity-0 group-hover:opacity-100",
+        active: "opacity-60 hover:opacity-100",
+        idle: "opacity-0 group-hover:opacity-100",
+      },
+    },
+  },
+);
+
+const closeReveal = (isDirty: boolean, isActive: boolean) => {
+  if (isDirty) return "dirty";
+  return isActive ? "active" : "idle";
 };
 
 export function TabStrip({ tabs, activeId, dirtyIds, onActivate, onRequestClose }: TabStripProps) {
@@ -27,9 +83,10 @@ export function TabStrip({ tabs, activeId, dirtyIds, onActivate, onRequestClose 
         const isDirty = dirtyIds.has(tab.id);
 
         return (
-          <div
+          <Tab
             key={tab.id}
             role="tab"
+            $isActive={isActive}
             aria-selected={isActive}
             tabIndex={isActive ? 0 : -1}
             onClick={() => onActivate(tab.id)}
@@ -47,11 +104,6 @@ export function TabStrip({ tabs, activeId, dirtyIds, onActivate, onRequestClose 
                 if (prev) onActivate(prev.id);
               }
             }}
-            className={`group relative flex h-full cursor-pointer items-center gap-2 border-r border-(--color-border) px-3 text-xs transition-colors duration-(--duration-fast) ease-(--ease-standard) outline-none focus-visible:ring-1 focus-visible:ring-(--color-text-accent) focus-visible:ring-inset ${
-              isActive
-                ? "bg-(--reader-paper-bg) font-medium text-(--color-text-primary)"
-                : "bg-transparent text-(--color-text-secondary) hover:bg-(--color-background-muted) hover:text-(--color-text-primary)"
-            }`}
           >
             {isActive ? (
               <span
@@ -70,11 +122,7 @@ export function TabStrip({ tabs, activeId, dirtyIds, onActivate, onRequestClose 
             <Icon
               icon={fileIcon(tab.path ?? tab.label)}
               size="sm"
-              className={`shrink-0 transition-colors ${
-                isActive
-                  ? "text-(--color-text-accent)"
-                  : "text-(--color-text-secondary) opacity-60 group-hover:opacity-100"
-              }`}
+              className={tabIcon({ $isActive: isActive })}
             />
 
             <span className="max-w-[140px] truncate leading-none sm:max-w-[200px]">
@@ -89,17 +137,11 @@ export function TabStrip({ tabs, activeId, dirtyIds, onActivate, onRequestClose 
                 />
               ) : null}
 
-              <button
+              <CloseButton
                 type="button"
+                $reveal={closeReveal(isDirty, isActive)}
                 tabIndex={0}
                 aria-label={`Close ${tab.label}`}
-                className={`grid size-4.5 place-items-center rounded-(--radius-inner) text-(--color-text-secondary) transition-all duration-(--duration-fast) hover:bg-(--color-background-muted) hover:text-(--color-text-primary) focus:opacity-100 ${
-                  isDirty
-                    ? "absolute inset-0 opacity-0 group-hover:opacity-100"
-                    : isActive
-                      ? "opacity-60 hover:opacity-100"
-                      : "opacity-0 group-hover:opacity-100"
-                }`}
                 onClick={(event: MouseEvent) => {
                   event.stopPropagation();
                   onRequestClose(tab.id);
@@ -112,9 +154,9 @@ export function TabStrip({ tabs, activeId, dirtyIds, onActivate, onRequestClose 
                 }}
               >
                 <Icon icon={XMarkIcon} size="sm" />
-              </button>
+              </CloseButton>
             </div>
-          </div>
+          </Tab>
         );
       })}
     </div>

@@ -11,7 +11,18 @@ export const ReaderSheet = tw.article(
   // while a long one grows the sheet, which is what keeps the header up.
   // `relative` is the find bar's containing block; nothing else in the sheet
   // is positioned, so it costs the layout nothing.
-  "relative flex min-h-full flex-col overscroll-none rounded-none border-0 bg-(--reader-paper-bg)",
+  [
+    "reader-sheet-enter relative flex min-h-full flex-col overscroll-none",
+    "rounded-none border-0 bg-(--reader-paper-bg)",
+  ],
+  {
+    variants: {
+      // An image fits the well instead of growing it: the sheet takes the
+      // height of the scroll container, so `max-h-full` on the image has
+      // something definite to measure against.
+      $isImage: "h-full",
+    },
+  },
 );
 
 export const ReaderDocumentChrome = tw.header(
@@ -30,7 +41,13 @@ export const ReaderChromeEnd = tw.div(
   "absolute top-1/2 right-4 -translate-y-1/2 sm:right-2 md:right-3.5",
 );
 
-export const ReaderDocumentBody = tw.div`min-h-0 flex-1`;
+export const ReaderDocumentBody = tw.div("reader-document-body min-h-0 flex-1", {
+  variants: {
+    // An image is centred in the well rather than flowing down it, so the body
+    // becomes the flex parent it needs.
+    $isImage: "flex overflow-hidden",
+  },
+});
 
 // Floats over the sheet: find must not move the prose it is searching. Sits
 // below the sticky chrome's z-index so scrolling never runs the text over it.
@@ -81,7 +98,12 @@ export const MutedText = tw.p`m-0 text-(--color-text-secondary)`;
 // `group/thread` drives the reveal of the status actions, the same
 // hover-or-focus contract the block gutter controls use.
 export const ThreadCard = tw.section(
-  "group/thread grid min-w-0 gap-2 rounded-(--radius-container) border border-(--color-border) p-3 transition-[opacity,border-color,box-shadow] duration-(--duration-fast) ease-(--ease-standard)",
+  [
+    "group/thread grid min-w-0 gap-2 rounded-(--radius-container) border",
+    "border-(--color-border) p-3",
+    "transition-[opacity,border-color,box-shadow]",
+    "duration-(--duration-fast) ease-(--ease-standard)",
+  ],
   {
     variants: {
       $tone: {

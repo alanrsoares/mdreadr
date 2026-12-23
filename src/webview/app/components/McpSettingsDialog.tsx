@@ -12,7 +12,7 @@ import { VStack } from "@astryxdesign/core/VStack";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowPathIcon, CodeBracketIcon, CommandLineIcon, ShieldCheckIcon } from "../icons.ts";
 import { ReaderCodeBlock } from "../markdown/code-block.tsx";
-import { unwrap } from "../session/reader-api.ts";
+import { dataOrThrow } from "../session/reader-api.ts";
 import { useMcpClients } from "../session/useMcpClients.ts";
 import { api } from "../treaty.ts";
 
@@ -44,7 +44,7 @@ export function McpSettingsDialog({ isOpen, onOpenChange }: McpSettingsDialogPro
   const connection = useQuery({
     queryKey: ["mcp-connection"],
     queryFn: async () => {
-      const data = unwrap(await api.mcp.connection.get());
+      const data = dataOrThrow(await api.mcp.connection.get());
       if ("error" in data) throw new Error(data.error);
       return data;
     },
@@ -56,7 +56,7 @@ export function McpSettingsDialog({ isOpen, onOpenChange }: McpSettingsDialogPro
 
   const revoke = useMutation({
     mutationFn: async () => {
-      const data = unwrap(await api.mcp.connection.revoke.post());
+      const data = dataOrThrow(await api.mcp.connection.revoke.post());
       if ("error" in data) throw new Error(data.error);
       return data;
     },

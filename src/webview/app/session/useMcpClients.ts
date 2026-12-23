@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../treaty.ts";
-import { unwrap } from "./reader-api.ts";
+import { dataOrThrow } from "./reader-api.ts";
 
 export type McpClient = {
   id: string;
@@ -18,7 +18,7 @@ export type McpClientsResult = { clients: McpClient[]; count: number };
 export const useMcpClients = () =>
   useQuery<McpClientsResult>({
     queryKey: ["mcp-clients"],
-    queryFn: async () => unwrap(await api.mcp.clients.get()) as McpClientsResult,
+    queryFn: async () => dataOrThrow(await api.mcp.clients.get()) as McpClientsResult,
     refetchInterval: 4000,
     refetchIntervalInBackground: true,
   });

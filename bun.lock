@@ -33,7 +33,7 @@
         "@tanstack/react-router": "^1.172.1",
         "@terrastruct/d2": "^0.1.33",
         "@uiw/react-codemirror": "^4.25.15",
-        "electrobun": "2.0.1",
+        "electrobun": "^2.0.8",
         "elysia": "^1.4.34",
         "katex": "^0.19.1",
         "lexical": "^0.52.0",
@@ -52,7 +52,9 @@
         "@fontsource-variable/figtree": "^5.3.1",
         "@fontsource-variable/source-serif-4": "^5.3.2",
         "@iconify-json/vscode-icons": "^1.2.110",
+        "@onrails/biome-plugin": "^0.2.1",
         "@onrails/codemod": "^0.3.4",
+        "@re-reduced/biome-plugin": "^0.2.0",
         "@resvg/resvg-js": "^2.6.2",
         "@styled-cva/biome-plugin": "^0.6.1",
         "@types/bun": "latest",
@@ -382,6 +384,8 @@
 
     "@modelcontextprotocol/server": ["@modelcontextprotocol/server@2.6.0", "", { "dependencies": { "@modelcontextprotocol/core": "2.6.0", "@opentelemetry/api": "~1.9.0", "zod": "^4.2.0" } }, "sha512-pNAHpwuJ7EhB70XxG3EQOiRSe7/LMA70OaHzK38xnoUaSl/tVxTlqE2OR3fHDcwJsPyS6wNqLMlT4pvWiG7iFg=="],
 
+    "@onrails/biome-plugin": ["@onrails/biome-plugin@0.2.1", "", { "peerDependencies": { "@biomejs/biome": ">=2.5.12" } }, "sha512-hRGSvnMxd2W0iStxERlSESy8rThrRieyyAUyE8EPDuATZOWMmGe+77919ekoY/pppRA+TcauoTcXajfTUC+JaQ=="],
+
     "@onrails/codemod": ["@onrails/codemod@0.3.4", "", { "dependencies": { "@onrails/maybe": "^0.3.4", "@onrails/pattern": "^0.4.4", "@onrails/result": "^0.5.4", "typescript": "^7.0.2", "typescript6": "npm:typescript@^6.0.3" }, "bin": { "onrails-codemod-neverthrow": "src/index.ts" } }, "sha512-sV05uJnFDEPzzh+s+qb905muZFXztC+gsAoiQRct4+J6h7KXBnupoV4q/FkzrfyFuVzLbrLE9AVuZCeo0bQLTQ=="],
 
     "@onrails/maybe": ["@onrails/maybe@0.3.4", "", { "peerDependencies": { "@onrails/result": "^0.5.4" }, "optionalPeers": ["@onrails/result"] }, "sha512-C6oLhOE27dTCGuKQEJFljUkPDr5XDB/1txwZc1fLQy4SeaZ7nFkh2DKBRcmYTb/K8vfiIH7PXkTh+FmslurWig=="],
@@ -395,6 +399,8 @@
     "@oxc-project/types": ["@oxc-project/types@0.163.0", "", {}, "sha512-qhrnX/CaAe5hmDfzReWpZifJ7hJ7hfR4ChsDF355GjyoQAJjB2wXy5aFvJqpNCu1sEevUO45REl7JgtF1X+y8w=="],
 
     "@preact/signals-core": ["@preact/signals-core@1.15.0", "", {}, "sha512-iYhZ8rLdxFjzrBhQol4fKeSgYUJzjVEqeYeIJdT6EbcFSOpbMtA6org/SdJ2mBxVqvRJVdRD67SH+kKGpNTlMg=="],
+
+    "@re-reduced/biome-plugin": ["@re-reduced/biome-plugin@0.2.0", "", { "peerDependencies": { "@biomejs/biome": ">=2.0.0" } }, "sha512-SlUbl/ZLiVo8PF6iwxPJpUlLpn/aAplJb+I4I/uSHDWmcocwWrZLoJ/AKjkXmk/e13RRtNkEntKijt8gOL1ygA=="],
 
     "@re-reduced/core": ["@re-reduced/core@0.4.1", "", { "dependencies": { "@re-reduced/signals": "^0.2.0" }, "peerDependencies": { "typescript": ">=6" } }, "sha512-mbSW0v7Z7zkFvhS+xiMz1EAuGW7tGG+l2Uu4wB9ZDFCvKSP2Cg03tvXqtU8eDnFrlxgE6c6ku/c5WH84fvaO4w=="],
 
@@ -788,7 +794,7 @@
 
     "dompurify": ["dompurify@3.5.2", "", { "optionalDependencies": { "@types/trusted-types": "^2.0.7" } }, "sha512-RvrJuC66vrhoj+qX7KJCM8b4831WYkav0NakRZhnAT283CIBYTfl87wAkqO6r9OPKJDoaNcMexNQRIDW94azOg=="],
 
-    "electrobun": ["electrobun@2.0.1", "", { "bin": { "electrobun": "bin/electrobun.cjs" } }, "sha512-1+OjJ0tMemjVrUEsh/AhmxnqUNpyCfJslCbcWOvkogFJuNVMmTlWMzyZem/Ts/7lg8f7ULWu8uuQBsKeGQsu7A=="],
+    "electrobun": ["electrobun@2.0.8", "", { "bin": { "electrobun": "bin/electrobun.cjs" } }, "sha512-qqagv5beJtyBmw7NptqPed72hOvk74m6YsOJphjYQS68g9I7dcDCkI6LCF6Hky80d54dyF5iK84/0Fo8jDmSTw=="],
 
     "electron-to-chromium": ["electron-to-chromium@1.5.514", "", {}, "sha512-RXFaN3odEsS5dAlmZ2k3HJ506RnVpTNBDobgViNgEQ5oz2OFAgOvB1DNgbdz/uff65MD5ngGKF8s3m3anj9uSw=="],
 
