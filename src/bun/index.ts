@@ -378,9 +378,11 @@ const mainWindow = new BrowserWindow({
   url: viewUrl,
   preload: `window.__MDREADR_API__ = ${JSON.stringify(apiBase)}; window.__MDREADR_WEBVIEW_TOKEN__ = ${JSON.stringify(webviewToken)};`,
   frame: savedFrame,
-  // On a Mac the webview's own top row is the title bar (`WindowBar.tsx`).
+  // On a Mac the webview's own top row is the title bar (`WindowBar.tsx`). The
+  // offset moves the traffic lights from the middle of AppKit's 32px bar to the
+  // middle of that 48px one, and as far from the left edge as from the top.
   ...(process.platform === "darwin"
-    ? { titleBarStyle: "hiddenInset" as const, trafficLightOffset: { x: 0, y: 0 } }
+    ? { titleBarStyle: "hiddenInset" as const, trafficLightOffset: { x: 8, y: 8 } }
     : {}),
 });
 
