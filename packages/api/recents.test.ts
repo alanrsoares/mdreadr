@@ -54,6 +54,16 @@ describe("recents", () => {
     expect(raw.paths).toEqual([file2]);
   });
 
+  test("a corrupt file reads as empty and is replaced on the next touch", async () => {
+    const file = join(tempHome, "file.md");
+    await writeFile(file, "# File");
+    await touchRecent(file);
+    await writeFile(join(tempHome, ".config", "mdreadr", "recents.json"), '{"paths": ["/a');
+
+    expect(await loadRecents().unwrapOr(["not empty"])).toEqual([]);
+    expect(await touchRecent(file).unwrapOr([])).toEqual([file]);
+  });
+
   test("forgetRecent drops one path and leaves the rest in order", async () => {
     const keep = join(tempHome, "keep.md");
     const drop = join(tempHome, "drop.md");

@@ -1,5 +1,4 @@
-import { mkdir, readFile, writeFile } from "node:fs/promises";
-import { homedir } from "node:os";
+import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { cors } from "@elysiajs/cors";
 import { match } from "@onrails/pattern";
@@ -35,6 +34,7 @@ import {
   UpdateSuggestionStatusBodySchema,
 } from "../domain/schemas/index.ts";
 import { isAgentAuthorized, isWebviewAuthorized, revokeAgentToken, sessionTokens } from "./auth.ts";
+import { configFilePath, ensureConfigDir, homeDir } from "./config-paths.ts";
 import { DEFAULT_API_PORT } from "./default-port.ts";
 import { documentSession } from "./document-session.ts";
 import {
@@ -683,10 +683,9 @@ const DEFAULT_PORT = Number(process.env.MDREADR_PORT) || DEFAULT_API_PORT;
 
 async function writeMcpConfigFile(origin: string): Promise<void> {
   try {
-    const configDir = join(homedir(), ".config", "mdreadr");
-    await mkdir(configDir, { recursive: true });
+    await ensureConfigDir();
     await writeFile(
-      join(configDir, "mcp.json"),
+      configFilePath("mcp.json"),
       JSON.stringify(
         {
           mcpServers: {
@@ -702,7 +701,7 @@ async function writeMcpConfigFile(origin: string): Promise<void> {
   }
 
   try {
-    const agyConfigPath = join(homedir(), ".gemini", "antigravity-cli", "mcp_config.json");
+    const agyConfigPath = join(homeDir(), ".gemini", "antigravity-cli", "mcp_config.json");
     let agyConfig: { mcpServers?: Record<string, unknown> } = {};
     try {
       const existing = await readFile(agyConfigPath, "utf8");
