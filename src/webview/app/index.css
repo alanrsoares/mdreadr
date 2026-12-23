@@ -59,11 +59,17 @@ body,
   margin-block: 0;
 }
 
-.reader-prose .reader-flow > :is(h1, h2, h3) {
+/* On the block's own wrapper, which holds the heading and its inline editor
+   alike, so opening the editor cannot change the gap above it. */
+.reader-prose
+  .reader-flow
+  > :is([data-heading-level="1"], [data-heading-level="2"], [data-heading-level="3"]) {
   margin-block-start: var(--reader-heading-major-gap);
 }
 
-.reader-prose .reader-flow > :is(h4, h5, h6) {
+.reader-prose
+  .reader-flow
+  > :is([data-heading-level="4"], [data-heading-level="5"], [data-heading-level="6"]) {
   margin-block-start: var(--reader-heading-minor-gap);
 }
 
@@ -548,25 +554,9 @@ body,
    .reader-flow > *` resets `margin-block` to 0 and outranks it, which would
    leave the padding free to push the block down by its own height. The ring
    grows upward into the gap instead, so the reader still gets the breathing
-   room and the text they pointed at still does not move. The heading rules
-   below are more specific again, and subtract the same amount. */
+   room and the text they pointed at still does not move. */
 .reader-prose .reader-flow > .reader-block-edit {
   margin-block-start: calc(-1 * var(--reader-block-edit-pad-block));
-}
-
-/* The rendered heading carried a `margin-block-start` from `.reader-flow`; the
-   editor is a `section`, so without this the block jumps up by the heading gap
-   the moment it is edited. Level comes off the source's own `#` run. */
-.reader-prose
-  .reader-flow
-  > .reader-block-edit:not(:first-child):is([data-level="1"], [data-level="2"], [data-level="3"]) {
-  margin-block-start: calc(var(--reader-heading-major-gap) - var(--reader-block-edit-pad-block));
-}
-
-.reader-prose
-  .reader-flow
-  > .reader-block-edit:not(:first-child):is([data-level="4"], [data-level="5"], [data-level="6"]) {
-  margin-block-start: calc(var(--reader-heading-minor-gap) - var(--reader-block-edit-pad-block));
 }
 
 /* A wrapper around CodeMirror now, not the input itself: it must contribute

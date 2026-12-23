@@ -72,14 +72,6 @@ const SOURCE_TYPOGRAPHY: Record<"heading" | "mono", CSSProperties> = {
 
 const isMonospaceKind = (kind: BlockAnchor["kind"]): boolean => kind === "code" || kind === "table";
 
-/** The heading level, read off the source's own `#` run. `.reader-flow` gives a
- *  rendered heading its top gap by tag name, and the editor is a `section`, so
- *  the CSS needs the level to reproduce that gap and hold the block still. */
-const headingLevelOf = (source: string): string | undefined => {
-  const hashes = /^(#{1,6})\s/.exec(source);
-  return hashes ? String(hashes[1]?.length) : undefined;
-};
-
 /** How long the "press Escape again" arming lasts before it forgets. */
 const DISCARD_ARM_MS = 4_000;
 
@@ -285,7 +277,6 @@ export function InlineBlockEditor({
     <section
       className="reader-block-edit"
       data-kind={anchor.kind}
-      data-level={anchor.kind === "heading" ? headingLevelOf(initialValue) : undefined}
       data-measure={isMono ? "full" : "capped"}
       aria-label={`Editing ${subject} source`}
       onKeyDown={handleKeyDown}

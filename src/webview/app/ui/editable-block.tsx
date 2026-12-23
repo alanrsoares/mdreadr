@@ -1,11 +1,11 @@
 import { ContextMenu, type ContextMenuOption } from "@astryxdesign/core/ContextMenu";
 import type { BlockAnchor, SubBlockTarget } from "@mdreadr/domain";
 import { confirmSubBlockTarget, resolveBlockRawMarkdown, resolveBlockText } from "@mdreadr/domain";
-import { type MouseEvent, type ReactNode, useRef } from "react";
+import { type MouseEvent, type ReactNode, useRef, useState } from "react";
 import { useCopy } from "../hooks/useCopy.ts";
 import { anchorDisplayLabel } from "../markdown/anchors.ts";
+import { useBlockScope } from "../markdown/render-context.ts";
 import { subBlockNoun, subBlockTargetFromNode } from "../markdown/sub-blocks.ts";
-import type { InlineEditHandle } from "../session/inline-edit.ts";
 import { EditBlockButton, PinButton } from "./block-actions.tsx";
 import { PinnableBlock } from "./pinnable-block.tsx";
 
@@ -18,11 +18,6 @@ const isOwnGesture = (event: MouseEvent): boolean =>
 
 type EditableBlockProps = {
   anchor: BlockAnchor;
-  /** The Inline Edit session both gestures open. */
-  edit: InlineEditHandle;
-  /** The Document's source, for the copy actions. */
-  content: string;
-  onPin?: (anchor: BlockAnchor) => void;
   /** Set for a block that has parts a reader can edit on their own: a list's
    *  items, a table's rows. Absent for a block that is edited whole. */
   subKind?: SubBlockTarget["kind"];
@@ -43,22 +38,16 @@ type EditableBlockProps = {
  * list around it. The gutter control stays whole-block: it is the block's
  * affordance, and it is the only route that never needs a pointer.
  */
-export function EditableBlock({
-  anchor,
-  edit,
-  content,
-  onPin,
-  subKind,
-  mapSubTarget,
-  children,
-}: EditableBlockProps) {
+export function EditableBlock({ anchor, subKind, mapSubTarget, children }: EditableBlockProps) {
+  const { getContent, edit, onPinBlock: onPin } = useBlockScope().render;
   const label = anchorDisplayLabel(anchor);
   const copy = useCopy();
   // The menu's labels are fixed at render, but which part was right-clicked is
   // only known when the pointer arrives, so the target rides in a ref.
   const menuTargetRef = useRef<SubBlockTarget | null>(null);
-
-  const source = resolveBlockRawMarkdown(content, anchor);
+  // Looked up when the menu is asked for, not when the block is drawn: a long
+  // Document draws hundreds of blocks and opens the menu on one.
+  const [copyable, setCopyable] = useState<{ text?: string; source?: string }>({});
 
   /**
    * The part the pointer landed on, or `null` for the block itself.
@@ -76,6 +65,7 @@ export function EditableBlock({
     if (!guess) return null;
 
     const target = mapSubTarget ? mapSubTarget(guess.target) : guess.target;
+    const source = resolveBlockRawMarkdown(getContent(), anchor);
     return !target || !source ? null : (confirmSubBlockTarget(source, target, guess.words) ?? null);
   };
 
@@ -92,7 +82,7 @@ export function EditableBlock({
   // route to anchoring a note (and right-click is not a keyboard gesture).
   // Annotated: a conditional spread widens the literal, so an excess property
   // (`onSelect` for `onClick`) would otherwise typecheck and silently do nothing.
-  const text = resolveBlockText(content, anchor);
+  const { text, source } = copyable;
   const actions: ContextMenuOption[] = [
     ...(onPin ? [{ label: "Anchor a note", onClick: () => onPin(anchor) }] : []),
     ...(subKind
@@ -133,6 +123,10 @@ export function EditableBlock({
           return;
         }
         menuTargetRef.current = targetFrom(event);
+        setCopyable({
+          text: resolveBlockText(getContent(), anchor),
+          source: resolveBlockRawMarkdown(getContent(), anchor),
+        });
       }}
     >
       {/* One column in the left gutter: edit above, pin below. Positioned as a
