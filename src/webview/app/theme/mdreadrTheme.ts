@@ -1,6 +1,10 @@
 import { defineTheme, type TokenName, type TokenValue } from "@astryxdesign/core/theme";
 import { neutralTheme } from "@astryxdesign/theme-neutral";
 
+// Neutral names the family "Figtree"; the bundled font calls itself this.
+const uiFamily =
+  '"Figtree Variable", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif';
+
 /** Reader-specific tokens layered on neutral. Cast: Astryx TokenName is core-only. */
 const readerTokens = {
   // Neutral ships a near-white placeholder accent; mdreadr owns the logo blue (#36A9E1).
@@ -16,8 +20,10 @@ const readerTokens = {
   // *covers* the chrome (the find bar) needs the same colour at full opacity,
   // or the controls it stands in for read through it.
   "--reader-chrome-bg-solid": ["rgb(250 248 245)", "rgb(28 26 24)"],
+  "--font-family-body": uiFamily,
+  "--font-family-heading": uiFamily,
   "--reader-prose-family":
-    '"Source Serif 4", "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif',
+    '"Source Serif 4 Variable", "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif',
 } satisfies Record<string, TokenValue>;
 
 export const mdreadrTheme = defineTheme({

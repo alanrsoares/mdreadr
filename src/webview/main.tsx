@@ -2,6 +2,12 @@ import "@astryxdesign/core/reset.css";
 import "@astryxdesign/core/astryx.css";
 import "./app/theme/mdreadr.css";
 import "katex/dist/katex.min.css";
+// Bundled, not fetched: a stylesheet from a font host blocks the first paint on
+// the network, and leaves the reader in fallback type when there is none.
+import "@fontsource-variable/figtree/wght.css";
+import "@fontsource-variable/figtree/wght-italic.css";
+import "@fontsource-variable/source-serif-4/opsz.css";
+import "@fontsource-variable/source-serif-4/opsz-italic.css";
 import "./app/tw.css";
 import "./app/index.css";
 
