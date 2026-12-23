@@ -28,6 +28,8 @@ export type { DocumentViewMode };
 
 type DocumentViewProps = {
   content: string;
+  /** The Document as saved, for the word count: see `stats`. */
+  savedContent: string;
   notes: Note[];
   documentPath?: string;
   /** Only a markdown Document has a preview to toggle to; the rest open flat. */
@@ -53,6 +55,7 @@ type DocumentViewProps = {
 
 export const DocumentView = ({
   content,
+  savedContent,
   notes,
   documentPath,
   kind = "markdown",
@@ -85,7 +88,7 @@ export const DocumentView = ({
 
   // Off the saved content, not the Draft: a stat that ticked over per keystroke
   // would be motion in the chrome while the reader types.
-  const stats = useMemo(() => documentStats(content), [content]);
+  const stats = useMemo(() => documentStats(savedContent), [savedContent]);
 
   const readerStyles = {
     "--text-body-size": `${readerFontSize}px`,

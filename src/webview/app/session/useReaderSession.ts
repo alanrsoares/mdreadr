@@ -1,7 +1,6 @@
 import type { CreateNoteRequest, DocumentRef, Note, NoteStatus, Suggestion } from "@mdreadr/domain";
 import { type UseQueryResult, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect } from "react";
-import { pathFileName } from "../components/path-display.ts";
 import { useMutationToast } from "../hooks/useMutationToast.ts";
 import type { ReaderApi, SessionSnapshot, TabSummary, TabsResult } from "./reader-api.ts";
 import {
@@ -399,9 +398,6 @@ export function useDocumentTabs(
         );
       }
       invalidateRecents();
-      // File name only: the full path is already in the top nav, and a long
-      // absolute path wraps the toast over the notes column.
-      showSuccess(`Opened ${pathFileName(path)}`);
       callbacks.onOpened?.(path);
     },
     onError: (error) => {

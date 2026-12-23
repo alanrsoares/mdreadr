@@ -49,10 +49,13 @@ export function useOutlineScrollSpy(
   const [activeId, setActiveId] = useState<string | undefined>(items[0]?.id);
   const itemsRef = useRef(items);
   itemsRef.current = items;
+  // The outline is empty until the Document loads, which is after mount: both
+  // effects have to run again when it arrives or nothing ever tracks it.
+  const hasItems = items.length > 0;
 
   useEffect(() => {
     const scrollRoot = scrollRootRef.current;
-    if (!scrollRoot || itemsRef.current.length === 0) return;
+    if (!scrollRoot || !hasItems) return;
 
     let frame = 0;
     const update = () => {
@@ -78,7 +81,7 @@ export function useOutlineScrollSpy(
       window.removeEventListener("resize", onScroll);
       if (frame !== 0) cancelAnimationFrame(frame);
     };
-  }, [scrollRootRef]);
+  }, [scrollRootRef, hasItems]);
 
   useEffect(() => {
     if (!documentKey) {
@@ -87,7 +90,7 @@ export function useOutlineScrollSpy(
     }
 
     const scrollRoot = scrollRootRef.current;
-    if (!scrollRoot || itemsRef.current.length === 0) {
+    if (!scrollRoot || !hasItems) {
       setActiveId(undefined);
       return;
     }
@@ -96,7 +99,7 @@ export function useOutlineScrollSpy(
     if (nextActiveId != null) {
       setActiveId(nextActiveId);
     }
-  }, [documentKey, scrollRootRef]);
+  }, [documentKey, scrollRootRef, hasItems]);
 
   return activeId;
 }
