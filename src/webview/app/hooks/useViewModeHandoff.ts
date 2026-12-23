@@ -69,6 +69,14 @@ function onNextMount(attempt: number, run: () => boolean): void {
   });
 }
 
+type ReadingPosition = {
+  /** Source offset at the fold. */
+  offset: number;
+  /** Nothing was scrolled, so there is no position to restore: lining the first
+   *  block up with the fold would eat the margin above it. */
+  isAtTop: boolean;
+};
+
 type ViewModeHandoff = {
   viewMode: DocumentViewMode;
   /** The markdown both modes are showing: the draft, not the saved file. */
@@ -98,7 +106,7 @@ export function useViewModeHandoff({
   writeRootRef,
   onChange,
 }: ViewModeHandoff): (mode: DocumentViewMode) => void {
-  const pendingRef = useRef<number | null>(null);
+  const pendingRef = useRef<ReadingPosition | null>(null);
   const contentRef = useRef(content);
   contentRef.current = content;
 
@@ -110,20 +118,20 @@ export function useViewModeHandoff({
         return;
       }
 
-      pendingRef.current =
-        match(viewMode)
-          .with("preview", () =>
-            offsetAtPixel(readerLandmarks(root, contentRef.current), foldY(root)),
-          )
-          .with("write", () => {
-            const writeRoot = writeRootRef.current ?? root;
-            return offsetAtPixel(writeLandmarksOf(writeRoot, contentRef.current), foldY(root));
-          })
-          .with("edit", () => {
-            const view = editorViewRef.current;
-            return view ? offsetAtFold(view, root) : undefined;
-          })
-          .exhaustive() ?? null;
+      const offset = match(viewMode)
+        .with("preview", () =>
+          offsetAtPixel(readerLandmarks(root, contentRef.current), foldY(root)),
+        )
+        .with("write", () => {
+          const writeRoot = writeRootRef.current ?? root;
+          return offsetAtPixel(writeLandmarksOf(writeRoot, contentRef.current), foldY(root));
+        })
+        .with("edit", () => {
+          const view = editorViewRef.current;
+          return view ? offsetAtFold(view, root) : undefined;
+        })
+        .exhaustive();
+      pendingRef.current = offset === undefined ? null : { offset, isAtTop: root.scrollTop === 0 };
 
       onChange(next);
     },
@@ -131,9 +139,10 @@ export function useViewModeHandoff({
   );
 
   useEffect(() => {
-    const offset = pendingRef.current;
+    const position = pendingRef.current;
     pendingRef.current = null;
-    if (offset === null) return;
+    if (position === null) return;
+    const { offset, isAtTop } = position;
 
     match(viewMode)
       .with("edit", () =>
@@ -142,9 +151,9 @@ export function useViewModeHandoff({
           const root = rootRef.current;
           if (!view || !root) return false;
 
-          const position = Math.min(offset, view.state.doc.length);
-          view.dispatch({ selection: { anchor: position } });
-          return scrollEditorToSettled(view, root, position);
+          const anchor = Math.min(offset, view.state.doc.length);
+          view.dispatch({ selection: { anchor } });
+          return isAtTop || scrollEditorToSettled(view, root, anchor);
         }),
       )
       .with("write", () =>
@@ -157,7 +166,7 @@ export function useViewModeHandoff({
           const target = pixelAtOffset(writeLandmarksOf(writeRoot, contentRef.current), offset);
           const scroller = findScrollParent(elements[0] ?? writeRoot);
           if (target === undefined || !scroller) return false;
-          scroller.scrollTop += target - foldY(root);
+          if (!isAtTop) scroller.scrollTop += target - foldY(root);
 
           // Caret at the start of the block the reader was on.
           const index = writeBlockIndexAtOffset(
@@ -183,6 +192,7 @@ export function useViewModeHandoff({
         onNextMount(0, () => {
           const root = rootRef.current;
           if (!root) return false;
+          if (isAtTop) return true;
           const landmarks = readerLandmarks(root, contentRef.current);
           const target = pixelAtOffset(landmarks, offset);
           if (target === undefined) return false;

@@ -305,15 +305,20 @@ const ReaderTabInner = forwardRef<ReaderTabHandle, ReaderTabProps>(function Read
 
   // Write renders headings without the reader's anchor ids, so an outline entry
   // is found by its position among the headings.
+  const findHeadingInWrite = useCallback(
+    (_item: unknown, index: number) =>
+      writeRef.current?.querySelectorAll("h1, h2, h3, h4, h5, h6")[index],
+    [],
+  );
+
   const onSelectHeadingInWrite = useCallback(
     (entry: TocEntry) => {
-      const headings = writeRef.current?.querySelectorAll<HTMLElement>("h1, h2, h3, h4, h5, h6");
-      headings?.[toc.indexOf(entry)]?.scrollIntoView({
+      findHeadingInWrite(entry, toc.indexOf(entry))?.scrollIntoView({
         block: "start",
         behavior: "smooth",
       });
     },
-    [toc],
+    [toc, findHeadingInWrite],
   );
 
   const onScrollToAnchor = useCallback(
@@ -402,7 +407,6 @@ const ReaderTabInner = forwardRef<ReaderTabHandle, ReaderTabProps>(function Read
       mainRef={readerMainRef}
       drop={drop}
       isDragOver={isDragOver}
-      isNotesPending={Boolean(pendingAnchor)}
       outline={
         <TocSidebar
           entries={toc}
@@ -416,6 +420,7 @@ const ReaderTabInner = forwardRef<ReaderTabHandle, ReaderTabProps>(function Read
                 : undefined
           }
           activeId={editorActiveHeadingId}
+          findHeading={documentViewMode === "write" ? findHeadingInWrite : undefined}
         />
       }
       notes={

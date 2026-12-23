@@ -7,8 +7,8 @@ import type {
   MouseEvent as ReactMouseEvent,
   RefObject,
 } from "react";
-import { useCallback, useMemo, useState } from "react";
-import { useOutlineScrollSpy } from "../hooks/useOutlineScrollSpy.ts";
+import { useCallback, useMemo } from "react";
+import { type FindHeading, useOutlineScrollSpy } from "../hooks/useOutlineScrollSpy.ts";
 import { TocNav } from "../ui/layout.tsx";
 
 type TocSidebarProps = {
@@ -26,6 +26,8 @@ type TocSidebarProps = {
    * mode tracks it against the editor instead.
    */
   activeId?: string;
+  /** Where an entry's heading is, when it does not carry the entry's id. */
+  findHeading?: FindHeading;
 };
 
 export const TocSidebar = ({
@@ -34,6 +36,7 @@ export const TocSidebar = ({
   documentKey,
   onSelect,
   activeId,
+  findHeading,
 }: TocSidebarProps) => {
   const items = entries.map((entry) => ({
     id: blockIdForHeading(entry),
@@ -46,8 +49,7 @@ export const TocSidebar = ({
     [entries],
   );
 
-  const spiedActiveId = useOutlineScrollSpy(scrollRootRef, items, documentKey);
-  const [selectedId, setSelectedId] = useState<string | undefined>(undefined);
+  const spiedActiveId = useOutlineScrollSpy(scrollRootRef, items, documentKey, findHeading);
 
   // Outline's own navigation gives up when the heading has no element to scroll
   // to, which is exactly the edit-mode case, so item activation is intercepted
@@ -60,7 +62,6 @@ export const TocSidebar = ({
       if (!id) return false;
       const entry = entriesById.get(id);
       if (!entry) return false;
-      setSelectedId(id);
       onSelect(entry);
       return true;
     },
@@ -97,7 +98,7 @@ export const TocSidebar = ({
       <Outline
         density="compact"
         items={items}
-        activeId={onSelect ? (activeId ?? selectedId) : spiedActiveId}
+        activeId={activeId ?? spiedActiveId}
         hasScrollOnClick={!onSelect}
       />
     </TocNav>
