@@ -1,7 +1,8 @@
 import { describe, expect, test } from "bun:test";
 import { parseMarkdown } from "@astryxdesign/core/Markdown/utils";
 import type { BlockAnchor } from "../schemas/index.ts";
-import { inlineToText, type ListNode, listDocumentBlocks } from "./anchors.ts";
+import { type ListNode, listDocumentBlocks } from "./anchors.ts";
+import { inlineToText } from "./parse.ts";
 import {
   applySubBlockEdit,
   collectSubBlocks,

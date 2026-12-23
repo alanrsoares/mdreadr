@@ -1,4 +1,4 @@
-import { type BlockNode, parseMarkdown } from "@astryxdesign/core/Markdown/utils";
+import { type BlockNode, type InlineNode, parseMarkdown } from "@astryxdesign/core/Markdown/utils";
 
 /** Enough for a few open Documents, each read both as saved and as prepared for the reader. */
 const CACHED_REVISIONS = 8;
@@ -28,3 +28,29 @@ export function memoizeByContent<T extends object>(
 export const parseDocument: (content: string) => readonly BlockNode[] = memoizeByContent(
   (content) => parseMarkdown(content, { sourceRanges: true, autolink: "gfm" }),
 );
+
+/** What inline markdown says, without the marks that style it. */
+export const inlineToText = (nodes: InlineNode[]): string =>
+  nodes
+    .map((node) => {
+      switch (node.type) {
+        case "text":
+          return node.content;
+        case "code":
+          return node.content;
+        case "break":
+          return " ";
+        case "link":
+        case "bold":
+        case "italic":
+        case "strikethrough":
+          return inlineToText(node.children);
+        case "image":
+          return node.alt;
+        case "citation":
+          return node.sourceId;
+        default:
+          return "";
+      }
+    })
+    .join("");

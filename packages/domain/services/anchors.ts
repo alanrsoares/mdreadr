@@ -1,4 +1,4 @@
-import type { BlockNode, InlineNode } from "@astryxdesign/core/Markdown/utils";
+import type { BlockNode } from "@astryxdesign/core/Markdown/utils";
 import type { BlockAnchor } from "../schemas/index.ts";
 import {
   blockIdForCode,
@@ -10,7 +10,7 @@ import {
   type TocEntry,
   truncateAnchorLabel,
 } from "./markdown.ts";
-import { memoizeByContent, parseDocument } from "./parse.ts";
+import { inlineToText, memoizeByContent, parseDocument } from "./parse.ts";
 
 export type BlockSourceRange = {
   start: number;
@@ -30,31 +30,6 @@ export type HeadingPathResult = { stack: HeadingStackEntry[]; path: string[] };
 export type ResolveBlockTextOptions = {
   isPinnableCode?: (language: string | undefined) => boolean;
 };
-
-export const inlineToText = (nodes: InlineNode[]): string =>
-  nodes
-    .map((node) => {
-      switch (node.type) {
-        case "text":
-          return node.content;
-        case "code":
-          return node.content;
-        case "break":
-          return " ";
-        case "link":
-        case "bold":
-        case "italic":
-        case "strikethrough":
-          return inlineToText(node.children);
-        case "image":
-          return node.alt;
-        case "citation":
-          return node.sourceId;
-        default:
-          return "";
-      }
-    })
-    .join("");
 
 export type ListNode = Extract<BlockNode, { type: "list" }>;
 export type TableNode = Extract<BlockNode, { type: "table" }>;

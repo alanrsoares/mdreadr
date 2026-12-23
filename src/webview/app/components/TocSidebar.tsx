@@ -40,7 +40,7 @@ export const TocSidebar = ({
 }: TocSidebarProps) => {
   const items = entries.map((entry) => ({
     id: blockIdForHeading(entry),
-    label: entry.text,
+    label: entry.label,
     level: entry.level,
   }));
 

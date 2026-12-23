@@ -94,10 +94,16 @@ describe("notes domain", () => {
 
 describe("markdown helpers", () => {
   test("extracts headings for TOC", () => {
-    const headings = extractHeadings("# Title\n\n## Section\n");
+    const headings = extractHeadings("# Title\n\n## The `qa` *script*\n");
     expect(headings).toEqual([
-      { id: "title", level: 1, text: "Title", line: 0 },
-      { id: "section", level: 2, text: "Section", line: 2 },
+      { id: "title", level: 1, text: "Title", label: "Title", line: 0 },
+      {
+        id: "the-qa-script",
+        level: 2,
+        text: "The `qa` *script*",
+        label: "The qa script",
+        line: 2,
+      },
     ]);
   });
 

@@ -1,9 +1,12 @@
-import { parseDocument } from "./parse.ts";
+import { inlineToText, parseDocument } from "./parse.ts";
 
 export type TocEntry = {
   id: string;
   level: number;
+  /** The heading as written, markdown and all. */
   text: string;
+  /** The heading as it reads, for a list of headings. */
+  label: string;
   /** 0-based index of the source line the heading sits on. */
   line: number;
 };
@@ -40,7 +43,15 @@ export function extractHeadings(markdown: string): TocEntry[] {
     const count = slugCounts.get(base) ?? 0;
     slugCounts.set(base, count + 1);
 
-    return [{ id: count === 0 ? base : `${base}-${count}`, level: block.level, text, line }];
+    return [
+      {
+        id: count === 0 ? base : `${base}-${count}`,
+        level: block.level,
+        text,
+        label: inlineToText(block.children),
+        line,
+      },
+    ];
   });
 }
 
