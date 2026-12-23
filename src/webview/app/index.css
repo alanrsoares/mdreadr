@@ -371,17 +371,6 @@ body,
     transition: none;
   }
 
-  .reader-pin-button,
-  .reader-edit-button {
-    transform: none;
-    transition: opacity var(--duration-fast) var(--ease-standard);
-  }
-
-  .reader-pin-button:active,
-  .reader-edit-button:active {
-    transform: none;
-  }
-
   .reader-block-edit,
   .reader-block-edit-attention,
   .reader-block-edit-flash {
@@ -432,50 +421,7 @@ body,
   gap: 0.25rem;
 }
 
-.reader-pin-button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-inner);
-  background: var(--reader-paper-bg);
-  color: var(--color-text-secondary);
-  cursor: pointer;
-  line-height: 0;
-  opacity: 0;
-  padding: 0.25rem;
-  transform: scale(0.92);
-  transition:
-    opacity var(--duration-fast) var(--ease-standard),
-    transform var(--duration-fast) var(--ease-standard),
-    border-color var(--duration-fast) var(--ease-standard),
-    color var(--duration-fast) var(--ease-standard),
-    background-color var(--duration-fast) var(--ease-standard);
-}
-
-.group\/pin:hover .reader-pin-button,
-.group\/pin:focus-within .reader-pin-button,
-.reader-pin-button:focus-visible {
-  opacity: 1;
-  transform: scale(1);
-}
-
-.reader-pin-button:focus-visible,
-.reader-edit-button:focus-visible {
-  outline: 2px solid var(--color-text-accent);
-  outline-offset: 2px;
-}
-
-.reader-pin-button:hover {
-  border-color: var(--color-text-accent);
-  color: var(--color-text-accent);
-  background: color-mix(in srgb, var(--color-accent) 12%, var(--reader-paper-bg));
-}
-
-.reader-pin-button:active {
-  transform: scale(0.94);
-}
-
+.reader-pin-button,
 .reader-edit-button {
   display: inline-flex;
   align-items: center;
@@ -497,21 +443,46 @@ body,
     background-color var(--duration-fast) var(--ease-standard);
 }
 
-.group\/pin:hover .reader-edit-button,
-.group\/pin:focus-within .reader-edit-button,
-.reader-edit-button:focus-visible {
+/* `:where` keeps this reveal at the button's own weight, so that the states
+   below it, `:active` above all, can still win while the block is hovered. */
+:where(.group\/pin:hover, .group\/pin:focus-within) :is(.reader-pin-button, .reader-edit-button) {
   opacity: 1;
   transform: scale(1);
 }
 
+.reader-pin-button:focus-visible,
+.reader-edit-button:focus-visible {
+  opacity: 1;
+  transform: scale(1);
+  outline: 2px solid var(--color-text-accent);
+  outline-offset: 2px;
+}
+
+.reader-pin-button:hover,
 .reader-edit-button:hover {
   border-color: var(--color-text-accent);
   color: var(--color-text-accent);
   background: color-mix(in srgb, var(--color-accent) 12%, var(--reader-paper-bg));
 }
 
+.reader-pin-button:active,
 .reader-edit-button:active {
   transform: scale(0.94);
+}
+
+/* After the rules it overrides: a media query adds no weight of its own. */
+@media (prefers-reduced-motion: reduce) {
+  .reader-pin-button,
+  .reader-edit-button,
+  .reader-pin-button:is(:focus-visible, :active),
+  .reader-edit-button:is(:focus-visible, :active) {
+    transform: none;
+    transition: opacity var(--duration-fast) var(--ease-standard);
+  }
+
+  :where(.group\/pin:hover, .group\/pin:focus-within) :is(.reader-pin-button, .reader-edit-button) {
+    transform: none;
+  }
 }
 
 /* Inline block editing. The source replaces the rendered block on the same
