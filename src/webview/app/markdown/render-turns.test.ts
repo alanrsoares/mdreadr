@@ -1,5 +1,7 @@
 import { describe, expect, test } from "bun:test";
-import { takeRenderTurn } from "./render-turns.ts";
+import { createRenderTurns } from "./render-turns.ts";
+
+const takeRenderTurn = createRenderTurns();
 
 const tick = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -50,4 +52,10 @@ describe("takeRenderTurn", () => {
     await following;
     expect(order).toEqual(["failed", "followed"]);
   });
+});
+
+test("a queue does not wait for another renderer's", async () => {
+  const stuck = createRenderTurns();
+  void stuck(() => new Promise(() => {}));
+  expect(await createRenderTurns()(async () => "drawn")).toBe("drawn");
 });
