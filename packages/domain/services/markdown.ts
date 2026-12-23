@@ -1,3 +1,5 @@
+import { parseDocument } from "./parse.ts";
+
 export type TocEntry = {
   id: string;
   level: number;
@@ -13,26 +15,33 @@ const slugify = (text: string): string =>
     .replace(/[^\w\s-]/g, "")
     .replace(/\s+/g, "-");
 
+/**
+ * The Document's headings, in order. Read off the parser rather than off a line
+ * scan: a `# comment` in a shell fence is not a heading, and counting it as one
+ * shifts every id after it, which lands an edit on the wrong heading.
+ */
 export function extractHeadings(markdown: string): TocEntry[] {
-  const lines = markdown.split("\n");
-  const entries: TocEntry[] = [];
   const slugCounts = new Map<string, number>();
+  let line = 0;
+  let cursor = 0;
 
-  for (const [lineIndex, line] of lines.entries()) {
-    const match = /^(#{1,6})\s+(.+)$/.exec(line.trim());
-    if (!match) continue;
+  return parseDocument(markdown).flatMap((block) => {
+    if (block.type !== "heading" || !block.range) return [];
 
-    const level = match[1]?.length ?? 1;
-    const text = match[2]?.trim() ?? "";
+    const { start, end } = block.range;
+    line += markdown.slice(cursor, start).split("\n").length - 1;
+    cursor = start;
+
+    const text = markdown
+      .slice(start, end)
+      .trim()
+      .replace(/^#{1,6}\s+/, "");
     const base = slugify(text);
     const count = slugCounts.get(base) ?? 0;
     slugCounts.set(base, count + 1);
-    const id = count === 0 ? base : `${base}-${count}`;
 
-    entries.push({ id, level, text, line: lineIndex });
-  }
-
-  return entries;
+    return [{ id: count === 0 ? base : `${base}-${count}`, level: block.level, text, line }];
+  });
 }
 
 /**

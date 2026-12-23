@@ -1,4 +1,4 @@
-import { type BlockNode, type InlineNode, parseMarkdown } from "@astryxdesign/core/Markdown/utils";
+import type { BlockNode, InlineNode } from "@astryxdesign/core/Markdown/utils";
 import type { BlockAnchor } from "../schemas/index.ts";
 import {
   blockIdForCode,
@@ -7,9 +7,10 @@ import {
   blockIdForParagraph,
   blockIdForTable,
   extractHeadings,
-  hashBlockContent,
+  type TocEntry,
   truncateAnchorLabel,
 } from "./markdown.ts";
+import { memoizeByContent, parseDocument } from "./parse.ts";
 
 export type BlockSourceRange = {
   start: number;
@@ -83,7 +84,7 @@ export function tableToText(block: TableNode): string {
  * defaults to including every code block.
  */
 export function collectPinnableBlocks(
-  blocks: BlockNode[],
+  blocks: readonly BlockNode[],
   isPinnableCode: (language: string | undefined) => boolean = () => true,
 ): PinnableBlock[] {
   const result: PinnableBlock[] = [];
@@ -158,34 +159,104 @@ export function headingPathForLevel(
   return { stack: next, path: next.map((item) => item.text) };
 }
 
-function findHeadingSection(
-  content: string,
-  headingIndex: number,
-  level: number,
-): string | undefined {
-  const lines = content.split("\n");
-  let seen = -1;
-  let start = -1;
-  let end = lines.length;
+/** A block an Anchor can point at, with the id the reader stamps on it. */
+export type IndexedBlock = {
+  blockId: string;
+  /** Short preview: the block's text, or a code block's first line. */
+  label: string;
+  /** Enclosing heading trail (a heading includes itself as the last entry). */
+  headingPath: string[];
+  /** The top-level block this came from: a blockquote, for the blocks inside one. */
+  node: BlockNode;
+} & (PinnableBlock | { kind: "heading"; text: string; entry: TocEntry; range?: BlockSourceRange });
 
-  for (let i = 0; i < lines.length; i += 1) {
-    const match = /^(#{1,6})\s+(.+)$/.exec(lines[i]?.trim() ?? "");
-    if (!match) continue;
+export type DocumentIndex = {
+  /** Every anchorable block, in document order. */
+  blocks: readonly IndexedBlock[];
+  byId: ReadonlyMap<string, IndexedBlock>;
+};
 
-    if (start === -1) {
-      seen += 1;
-      if (seen === headingIndex) start = i;
+const blockIdFor = (block: PinnableBlock, occurrence: number): string => {
+  switch (block.kind) {
+    case "paragraph":
+      return blockIdForParagraph(block.text, occurrence);
+    case "code":
+      return blockIdForCode(block.text, block.language, occurrence);
+    case "list":
+      return blockIdForList(block.text, occurrence);
+    case "table":
+      return blockIdForTable(block.text, occurrence);
+  }
+};
+
+/**
+ * Every anchorable block and its id, worked out once per revision of a
+ * Document. The one place ids are assigned: the reader, the inline editor and
+ * the agent tools all look blocks up here, so they cannot disagree about which
+ * block an Anchor means.
+ */
+export const indexDocument: (content: string) => DocumentIndex = memoizeByContent((content) => {
+  const headings = extractHeadings(content);
+  const occurrences = new Map<string, number>();
+  const blocks: IndexedBlock[] = [];
+  let headingIndex = 0;
+  let headingStack: HeadingStackEntry[] = [];
+
+  for (const node of parseDocument(content)) {
+    if (node.type === "heading") {
+      const entry = headings[headingIndex];
+      headingIndex += 1;
+      if (!entry) continue;
+      const text = inlineToText(node.children);
+      const { stack, path } = headingPathForLevel(headingStack, node.level, text);
+      headingStack = stack;
+      blocks.push({
+        kind: "heading",
+        blockId: blockIdForHeading(entry),
+        label: truncateAnchorLabel(text),
+        text,
+        entry,
+        headingPath: path,
+        node,
+        range: node.range,
+      });
       continue;
     }
 
-    const matchLevel = match[1]?.length ?? 1;
-    if (matchLevel <= level) {
-      end = i;
-      break;
+    const headingPath = headingStack.map((item) => item.text);
+    for (const block of collectPinnableBlocks([node])) {
+      const firstId = blockIdFor(block, 0);
+      const occurrence = occurrences.get(firstId) ?? 0;
+      occurrences.set(firstId, occurrence + 1);
+      const preview = block.kind === "code" ? (block.text.split("\n")[0] ?? "") : block.text;
+      blocks.push({
+        ...block,
+        blockId: blockIdFor(block, occurrence),
+        label: truncateAnchorLabel(preview),
+        headingPath,
+        node,
+      });
     }
   }
 
-  return start === -1 ? undefined : lines.slice(start, end).join("\n");
+  return { blocks, byId: new Map(blocks.map((block) => [block.blockId, block])) };
+});
+
+function findBlock(
+  content: string,
+  anchor: BlockAnchor,
+  options?: ResolveBlockTextOptions,
+): IndexedBlock | undefined {
+  const block = indexDocument(content).byId.get(anchor.blockId);
+  if (block?.kind !== anchor.kind) return undefined;
+  const isExcluded = block.kind === "code" && options?.isPinnableCode?.(block.language) === false;
+  return isExcluded ? undefined : block;
+}
+
+/** A heading's own line and everything under it, down to the next one of its rank. */
+function headingSection(content: string, { line, level }: TocEntry): string {
+  const next = extractHeadings(content).find((entry) => entry.line > line && entry.level <= level);
+  return content.split("\n").slice(line, next?.line).join("\n");
 }
 
 /**
@@ -208,70 +279,8 @@ export function resolveBlockText(
 ): string | undefined {
   if (anchor.kind === "document") return content;
 
-  const blocks = parseMarkdown(content, { autolink: "gfm" });
-  const pinnable = collectPinnableBlocks(blocks, options?.isPinnableCode);
-
-  const paragraphCounts = new Map<string, number>();
-  const codeCounts = new Map<string, number>();
-  const listCounts = new Map<string, number>();
-  const tableCounts = new Map<string, number>();
-
-  for (const block of pinnable) {
-    switch (block.kind) {
-      case "paragraph": {
-        const hash = hashBlockContent(block.text);
-        const occurrence = paragraphCounts.get(hash) ?? 0;
-        paragraphCounts.set(hash, occurrence + 1);
-        if (
-          anchor.kind === "paragraph" &&
-          blockIdForParagraph(block.text, occurrence) === anchor.blockId
-        ) {
-          return block.text;
-        }
-        continue;
-      }
-      case "code": {
-        const key = hashBlockContent(`${block.language ?? ""}\n${block.text}`);
-        const occurrence = codeCounts.get(key) ?? 0;
-        codeCounts.set(key, occurrence + 1);
-        if (
-          anchor.kind === "code" &&
-          blockIdForCode(block.text, block.language, occurrence) === anchor.blockId
-        ) {
-          return block.text;
-        }
-        continue;
-      }
-      case "list": {
-        const hash = hashBlockContent(block.text);
-        const occurrence = listCounts.get(hash) ?? 0;
-        listCounts.set(hash, occurrence + 1);
-        if (anchor.kind === "list" && blockIdForList(block.text, occurrence) === anchor.blockId) {
-          return block.text;
-        }
-        continue;
-      }
-      case "table": {
-        const hash = hashBlockContent(block.text);
-        const occurrence = tableCounts.get(hash) ?? 0;
-        tableCounts.set(hash, occurrence + 1);
-        if (anchor.kind === "table" && blockIdForTable(block.text, occurrence) === anchor.blockId) {
-          return block.text;
-        }
-        break;
-      }
-    }
-  }
-
-  if (anchor.kind === "heading") {
-    const headings = extractHeadings(content);
-    const index = headings.findIndex((entry) => blockIdForHeading(entry) === anchor.blockId);
-    if (index === -1) return undefined;
-    const entry = headings[index];
-    return entry ? findHeadingSection(content, index, entry.level) : undefined;
-  }
-
-  return undefined;
+  const block = findBlock(content, anchor, options);
+  return block?.kind === "heading" ? headingSection(content, block.entry) : block?.text;
 }
 
 /**
@@ -282,82 +291,9 @@ export function findBlockRange(
   anchor: BlockAnchor,
   options?: ResolveBlockTextOptions,
 ): BlockSourceRange | undefined {
-  if (anchor.kind === "document") {
-    return { start: 0, end: content.length };
-  }
-
-  const blocks = parseMarkdown(content, { sourceRanges: true, autolink: "gfm" });
-
-  if (anchor.kind === "heading") {
-    const headings = extractHeadings(content);
-    const index = headings.findIndex((entry) => blockIdForHeading(entry) === anchor.blockId);
-    if (index === -1) return undefined;
-    let headingCount = 0;
-    for (const block of blocks) {
-      if (block.type === "heading") {
-        if (headingCount === index) {
-          return block.range;
-        }
-        headingCount += 1;
-      }
-    }
-    return undefined;
-  }
-
-  const pinnable = collectPinnableBlocks(blocks, options?.isPinnableCode);
-  const paragraphCounts = new Map<string, number>();
-  const codeCounts = new Map<string, number>();
-  const listCounts = new Map<string, number>();
-  const tableCounts = new Map<string, number>();
-
-  for (const block of pinnable) {
-    switch (block.kind) {
-      case "paragraph": {
-        const hash = hashBlockContent(block.text);
-        const occurrence = paragraphCounts.get(hash) ?? 0;
-        paragraphCounts.set(hash, occurrence + 1);
-        if (
-          anchor.kind === "paragraph" &&
-          blockIdForParagraph(block.text, occurrence) === anchor.blockId
-        ) {
-          return block.range;
-        }
-        continue;
-      }
-      case "code": {
-        const key = hashBlockContent(`${block.language ?? ""}\n${block.text}`);
-        const occurrence = codeCounts.get(key) ?? 0;
-        codeCounts.set(key, occurrence + 1);
-        if (
-          anchor.kind === "code" &&
-          blockIdForCode(block.text, block.language, occurrence) === anchor.blockId
-        ) {
-          return block.range;
-        }
-        continue;
-      }
-      case "list": {
-        const hash = hashBlockContent(block.text);
-        const occurrence = listCounts.get(hash) ?? 0;
-        listCounts.set(hash, occurrence + 1);
-        if (anchor.kind === "list" && blockIdForList(block.text, occurrence) === anchor.blockId) {
-          return block.range;
-        }
-        continue;
-      }
-      case "table": {
-        const hash = hashBlockContent(block.text);
-        const occurrence = tableCounts.get(hash) ?? 0;
-        tableCounts.set(hash, occurrence + 1);
-        if (anchor.kind === "table" && blockIdForTable(block.text, occurrence) === anchor.blockId) {
-          return block.range;
-        }
-        break;
-      }
-    }
-  }
-
-  return undefined;
+  return anchor.kind === "document"
+    ? { start: 0, end: content.length }
+    : findBlock(content, anchor, options)?.range;
 }
 
 /**
@@ -406,104 +342,15 @@ export type DocumentBlockSummary = {
  * specific block for `propose_edit`/`get_document_block` by reading it off this
  * list instead of reconstructing the content-hash id scheme by hand.
  *
- * Ids stay in parity with `resolveBlockText`: heading ids are index-paired to
- * `extractHeadings` (as the renderer does), and paragraph/code occurrence
- * counts follow the same `collectPinnableBlocks` traversal order.
+ * Every id here resolves through `resolveBlockText`: both read `indexDocument`.
  */
-export function listDocumentBlocks(
+export const listDocumentBlocks = (
   content: string,
   options?: ResolveBlockTextOptions,
-): DocumentBlockSummary[] {
-  const headings = extractHeadings(content);
-  const blocks = parseMarkdown(content, { autolink: "gfm" });
-  const isPinnableCode = options?.isPinnableCode ?? (() => true);
-
-  const paragraphCounts = new Map<string, number>();
-  const codeCounts = new Map<string, number>();
-  const listCounts = new Map<string, number>();
-  const tableCounts = new Map<string, number>();
-  let headingIndex = 0;
-  let headingStack: HeadingStackEntry[] = [];
-  const result: DocumentBlockSummary[] = [];
-
-  const walk = (nodes: BlockNode[]): void => {
-    for (const block of nodes) {
-      switch (block.type) {
-        case "heading": {
-          const text = inlineToText(block.children);
-          const { stack, path } = headingPathForLevel(headingStack, block.level, text);
-          headingStack = stack;
-          const entry = headings[headingIndex];
-          headingIndex += 1;
-          const blockId = entry ? blockIdForHeading(entry) : `heading-${headingIndex}`;
-          result.push({
-            kind: "heading",
-            blockId,
-            label: truncateAnchorLabel(text),
-            headingPath: path,
-          });
-          continue;
-        }
-        case "paragraph": {
-          const text = inlineToText(block.children);
-          const hash = hashBlockContent(text);
-          const occurrence = paragraphCounts.get(hash) ?? 0;
-          paragraphCounts.set(hash, occurrence + 1);
-          result.push({
-            kind: "paragraph",
-            blockId: blockIdForParagraph(text, occurrence),
-            label: truncateAnchorLabel(text),
-            headingPath: headingStack.map((item) => item.text),
-          });
-          continue;
-        }
-        case "codeblock": {
-          if (!isPinnableCode(block.language)) continue;
-          const key = hashBlockContent(`${block.language ?? ""}\n${block.content}`);
-          const occurrence = codeCounts.get(key) ?? 0;
-          codeCounts.set(key, occurrence + 1);
-          result.push({
-            kind: "code",
-            blockId: blockIdForCode(block.content, block.language, occurrence),
-            label: truncateAnchorLabel(block.content.split("\n")[0] ?? block.content),
-            headingPath: headingStack.map((item) => item.text),
-            language: block.language,
-          });
-          continue;
-        }
-        case "list": {
-          const text = listToText(block);
-          const hash = hashBlockContent(text);
-          const occurrence = listCounts.get(hash) ?? 0;
-          listCounts.set(hash, occurrence + 1);
-          result.push({
-            kind: "list",
-            blockId: blockIdForList(text, occurrence),
-            label: truncateAnchorLabel(text),
-            headingPath: headingStack.map((item) => item.text),
-          });
-          continue;
-        }
-        case "table": {
-          const text = tableToText(block);
-          const hash = hashBlockContent(text);
-          const occurrence = tableCounts.get(hash) ?? 0;
-          tableCounts.set(hash, occurrence + 1);
-          result.push({
-            kind: "table",
-            blockId: blockIdForTable(text, occurrence),
-            label: truncateAnchorLabel(text),
-            headingPath: headingStack.map((item) => item.text),
-          });
-          continue;
-        }
-        case "blockquote":
-          walk(block.children);
-          continue;
-      }
-    }
-  };
-
-  walk(blocks);
-  return result;
-}
+): DocumentBlockSummary[] =>
+  indexDocument(content).blocks.flatMap((block): DocumentBlockSummary[] => {
+    const { kind, blockId, label, headingPath } = block;
+    if (kind !== "code") return [{ kind, blockId, label, headingPath }];
+    if (options?.isPinnableCode?.(block.language) === false) return [];
+    return [{ kind, blockId, label, headingPath, language: block.language }];
+  });
