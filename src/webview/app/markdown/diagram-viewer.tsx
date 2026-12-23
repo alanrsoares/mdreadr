@@ -1,12 +1,7 @@
 import { Dialog, DialogHeader } from "@astryxdesign/core/Dialog";
 import { IconButton } from "@astryxdesign/core/IconButton";
-import {
-  ArrowPathIcon,
-  ArrowsPointingOutIcon,
-  MinusIcon,
-  PlusIcon,
-} from "@heroicons/react/24/outline";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { ExpandIcon, MinusIcon, PlusIcon, RefreshIcon } from "../icons.tsx";
 import { MermaidBlock as DiagramFrame } from "../ui/layout.tsx";
 
 export type DiagramState = "loading" | "ready" | "error";
@@ -262,7 +257,7 @@ export function DiagramViewer({ state, svgContent, errorMessage, label }: Diagra
               onClick={zoomOut}
             />
             <IconButton
-              icon={<ArrowPathIcon className="h-4 w-4" />}
+              icon={<RefreshIcon className="h-4 w-4" />}
               label="Reset Zoom"
               tooltip="Reset Zoom"
               variant="ghost"
@@ -271,7 +266,7 @@ export function DiagramViewer({ state, svgContent, errorMessage, label }: Diagra
             />
             <div className="mx-1 h-4 w-px bg-(--color-border)" />
             <IconButton
-              icon={<ArrowsPointingOutIcon className="h-4 w-4" />}
+              icon={<ExpandIcon className="h-4 w-4" />}
               label="Expand to Fullscreen"
               tooltip="Expand to Fullscreen"
               variant="ghost"
@@ -340,7 +335,7 @@ export function DiagramViewer({ state, svgContent, errorMessage, label }: Diagra
                 onClick={modalZoomOut}
               />
               <IconButton
-                icon={<ArrowPathIcon className="h-4 w-4" />}
+                icon={<RefreshIcon className="h-4 w-4" />}
                 label="Reset View"
                 tooltip="Reset View (0)"
                 variant="ghost"
