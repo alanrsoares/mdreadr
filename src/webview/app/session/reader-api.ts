@@ -71,7 +71,6 @@ export type ReaderApi = {
 /** Extract a human message from an Eden Treaty error shape (moved from useMutationToast.errorMessage). */
 export function apiErrorMessage(error: unknown): string {
   if (!error) return "Something went wrong";
-  if (error instanceof Error) return error.message;
   if (typeof error === "string") return error;
 
   if (typeof error === "object") {
@@ -85,6 +84,8 @@ export function apiErrorMessage(error: unknown): string {
         if (typeof valObj.message === "string") return valObj.message;
       }
     }
+    // After `value`, not before: Eden's error is an Error whose own message is
+    // the answer's body cast to a string, "[object Object]".
     if (typeof anyError.error === "string") return anyError.error;
     if (typeof anyError.message === "string") return anyError.message;
   }
@@ -221,17 +222,12 @@ export const createTreatyReaderApi = (): ReaderApi => ({
     return data;
   },
   async activateTab(id) {
-    // Eden Treaty joins path params with "/" but never URL-encodes them, so a
-    // tab id containing slashes (it's a resolved filesystem path) must be
-    // pre-encoded into a single path segment ourselves.
-    const data = dataOrThrow(
-      await api.documents.tabs({ id: encodeURIComponent(id) }).activate.post(),
-    );
+    const data = dataOrThrow(await api.documents.tabs.activate.post({ id }));
     if (!data || "error" in data) throw new Error("Failed to activate tab");
     return data;
   },
   async closeTab(id) {
-    const data = dataOrThrow(await api.documents.tabs({ id: encodeURIComponent(id) }).close.post());
+    const data = dataOrThrow(await api.documents.tabs.close.post({ id }));
     return data;
   },
   async getUpdateStatus() {

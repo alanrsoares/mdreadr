@@ -30,6 +30,7 @@ import {
   PickFileBodySchema,
   SaveDocumentBodySchema,
   SaveNotesBodySchema,
+  TabBodySchema,
   UpdateNoteStatusBodySchema,
   UpdateSuggestionStatusBodySchema,
 } from "../domain/schemas/index.ts";
@@ -236,20 +237,30 @@ export const app = new Elysia()
     tabs: sessionStore.listTabs(),
     activeId: sessionStore.activeTabId,
   }))
-  .post("/documents/tabs/:id/activate", ({ params, set }) => {
-    const exists = sessionStore.listTabs().some((tab) => tab.id === params.id);
-    if (!exists) {
-      set.status = 404;
-      return { error: `Tab not found: ${params.id}`, code: "TabNotFound" };
-    }
-    sessionStore.activateTab(params.id);
-    documentSession.persistTabs();
-    return sessionStore.snapshot();
-  })
-  .post("/documents/tabs/:id/close", ({ params }) => {
-    documentSession.closeTab(params.id);
-    return { tabs: sessionStore.listTabs(), activeId: sessionStore.activeTabId };
-  })
+  // A tab's id is its file path, so it travels in the body: how much of an
+  // encoded path a router decodes in a URL segment is the router's own business.
+  .post(
+    "/documents/tabs/activate",
+    ({ body, set }) => {
+      const exists = sessionStore.listTabs().some((tab) => tab.id === body.id);
+      if (!exists) {
+        set.status = 404;
+        return { error: `Tab not found: ${body.id}`, code: "TabNotFound" };
+      }
+      sessionStore.activateTab(body.id);
+      documentSession.persistTabs();
+      return sessionStore.snapshot();
+    },
+    { body: TabBodySchema },
+  )
+  .post(
+    "/documents/tabs/close",
+    ({ body }) => {
+      documentSession.closeTab(body.id);
+      return { tabs: sessionStore.listTabs(), activeId: sessionStore.activeTabId };
+    },
+    { body: TabBodySchema },
+  )
   // Serves images referenced relative to the currently open Document. Scoped
   // to that Document so the endpoint cannot be used to probe arbitrary paths.
   .get("/documents/asset", async ({ query, set }) => {

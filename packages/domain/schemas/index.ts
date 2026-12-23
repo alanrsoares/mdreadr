@@ -63,6 +63,10 @@ export const OpenDocumentBodySchema = z.object({
   path: z.string().min(1),
 });
 
+export const TabBodySchema = z.object({
+  id: z.string().min(1),
+});
+
 export const CreateNoteBodySchema = z.object({
   anchor: BlockAnchorSchema,
   body: z.string().min(1),
