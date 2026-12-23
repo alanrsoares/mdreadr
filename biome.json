@@ -1,5 +1,5 @@
 {
-  "$schema": "https://biomejs.dev/schemas/2.5.12/schema.json",
+  "$schema": "https://biomejs.dev/schemas/2.6.12/schema.json",
   "plugins": [
     "./node_modules/@styled-cva/biome-plugin/rules/normalize-tw-classes.grit",
     "./node_modules/@styled-cva/biome-plugin/rules/multiline-long-tw.grit",
@@ -61,13 +61,15 @@
         "noExplicitAny": "error"
       },
       "nursery": {
-        "useSortedClasses": {
-          "level": "error",
-          "options": {
-            "functions": ["cn", "cva", "tw", "tw.*"]
-          }
+        "useTailwindSortedClasses": {
+          "level": "error"
         }
       }
+    }
+  },
+  "markdown": {
+    "formatter": {
+      "enabled": false
     }
   },
   "javascript": {
@@ -84,5 +86,6 @@
         "organizeImports": "on"
       }
     }
-  }
+  },
+  "tailwind": { "mergeFunctions": ["cn", "tw"], "variantFunctions": ["cva"] }
 }

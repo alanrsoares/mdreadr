@@ -87,17 +87,17 @@ const ESCAPE: Keystroke = {
 /** What each tool is drawn as. Kept here rather than beside the transform it
  *  runs: the keyboard contract in `inline-edit-keys.ts` has no use for a node. */
 const TOOL_GLYPHS: Record<EditorToolId, ReactNode> = {
-  bold: <span className="font-bold text-xs leading-none">B</span>,
-  italic: <span className="font-serif text-xs italic leading-none">I</span>,
+  bold: <span className="text-xs leading-none font-bold">B</span>,
+  italic: <span className="font-serif text-xs leading-none italic">I</span>,
   code: <Icon icon={CodeBracketIcon} size="sm" />,
   strike: <span className="text-xs leading-none line-through">S</span>,
   link: <Icon icon={LinkIcon} size="sm" />,
   quote: <Icon icon={ChatBubbleBottomCenterTextIcon} size="sm" />,
   bullet: <Icon icon={ListBulletIcon} size="sm" />,
   ordered: <Icon icon={QueueListIcon} size="sm" />,
-  "heading-1": <span className="font-bold text-[11px] leading-none">H1</span>,
-  "heading-2": <span className="font-bold text-[11px] leading-none">H2</span>,
-  "heading-3": <span className="font-bold text-[11px] leading-none">H3</span>,
+  "heading-1": <span className="text-[11px] leading-none font-bold">H1</span>,
+  "heading-2": <span className="text-[11px] leading-none font-bold">H2</span>,
+  "heading-3": <span className="text-[11px] leading-none font-bold">H3</span>,
 };
 
 export function InlineBlockEditor({

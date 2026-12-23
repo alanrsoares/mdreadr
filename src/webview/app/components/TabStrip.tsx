@@ -20,7 +20,7 @@ export function TabStrip({ tabs, activeId, dirtyIds, onActivate, onRequestClose 
     <div
       role="tablist"
       aria-label="Open documents"
-      className="relative flex h-9 shrink-0 select-none items-stretch overflow-x-auto border-(--color-border) border-b bg-(--color-background-surface) [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      className="relative flex h-9 shrink-0 [scrollbar-width:none] items-stretch overflow-x-auto border-b border-(--color-border) bg-(--color-background-surface) select-none [&::-webkit-scrollbar]:hidden"
     >
       {tabs.map((tab, index) => {
         const isActive = tab.id === activeId;
@@ -47,7 +47,7 @@ export function TabStrip({ tabs, activeId, dirtyIds, onActivate, onRequestClose 
                 if (prev) onActivate(prev.id);
               }
             }}
-            className={`group relative flex h-full cursor-pointer items-center gap-2 border-(--color-border) border-r px-3 text-xs outline-none transition-colors duration-(--duration-fast) ease-(--ease-standard) focus-visible:ring-(--color-text-accent) focus-visible:ring-1 focus-visible:ring-inset ${
+            className={`group relative flex h-full cursor-pointer items-center gap-2 border-r border-(--color-border) px-3 text-xs transition-colors duration-(--duration-fast) ease-(--ease-standard) outline-none focus-visible:ring-1 focus-visible:ring-(--color-text-accent) focus-visible:ring-inset ${
               isActive
                 ? "bg-(--reader-paper-bg) font-medium text-(--color-text-primary)"
                 : "bg-transparent text-(--color-text-secondary) hover:bg-(--color-background-muted) hover:text-(--color-text-primary)"

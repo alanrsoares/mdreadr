@@ -11,6 +11,7 @@ export type FileIconComponent = ComponentType<SVGProps<SVGSVGElement>>;
 const createSvgIcon = (iconName: keyof typeof icons): FileIconComponent => {
   const { body, width, height } = icons[iconName];
 
+  // biome-ignore lint/correctness/noComponentHookFactories: only called at module level, once per icon
   const SvgIcon: FileIconComponent = (props: SVGProps<SVGSVGElement>) =>
     createElement("svg", {
       viewBox: `0 0 ${width} ${height}`,

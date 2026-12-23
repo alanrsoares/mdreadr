@@ -9,13 +9,13 @@ const measure = "max-w-[var(--reader-measure,none)]";
 
 const headingTypography = `scroll-mt-20 ${measure} font-[family-name:var(--reader-heading-family,var(--font-family-heading))] text-[var(--color-text-primary)]`;
 
-export const ReaderH1 = tw.h1(`${headingTypography} text-[2.125em] font-semibold leading-[1.25]`);
+export const ReaderH1 = tw.h1(`${headingTypography} text-[2.125em] leading-[1.25] font-semibold`);
 
-export const ReaderH2 = tw.h2(`${headingTypography} text-[1.625em] font-semibold leading-[1.3]`);
+export const ReaderH2 = tw.h2(`${headingTypography} text-[1.625em] leading-[1.3] font-semibold`);
 
-export const ReaderH3 = tw.h3(`${headingTypography} text-[1.35em] font-bold leading-[1.35]`);
+export const ReaderH3 = tw.h3(`${headingTypography} text-[1.35em] leading-[1.35] font-bold`);
 
-export const ReaderH4 = tw.h4(`${headingTypography} text-[1.15em] font-bold leading-[1.4]`);
+export const ReaderH4 = tw.h4(`${headingTypography} text-[1.15em] leading-[1.4] font-bold`);
 
 // h5/h6 stop shrinking at body size — below that they read as smaller than the
 // prose they introduce. Rank comes from case, colour, and tracking instead.
@@ -42,13 +42,13 @@ export const readerHeadingByLevel = {
 // the only cap on the column. A ch-based one here was tried and fought it — px
 // won at large sizes, ch at small ones, so line length swung across the range.
 export const ReaderParagraph = tw.div(
-  `${measure} font-[family-name:var(--reader-prose-family)] text-[length:var(--text-body-size)] leading-[var(--text-body-leading)] text-[var(--color-text-primary)]`,
+  `${measure} font-[family-name:var(--reader-prose-family)] leading-[var(--text-body-leading)] text-[length:var(--text-body-size)] text-[var(--color-text-primary)]`,
 );
 
 export const ReaderCodeWrap = tw.div`min-w-0`;
 
 export const ReaderBlockquote = tw.blockquote(
-  `${measure} reader-blockquote border-[var(--color-border-emphasized)] border-l-2 border-solid pl-4 text-[var(--color-text-secondary)]`,
+  `${measure} reader-blockquote border-l-2 border-solid border-[var(--color-border-emphasized)] pl-4 text-[var(--color-text-secondary)]`,
 );
 
 export const ReaderRaw = tw.div`w-full min-w-0`;

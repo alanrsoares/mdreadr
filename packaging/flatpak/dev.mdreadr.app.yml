@@ -1,6 +1,6 @@
 app-id: dev.mdreadr.app
 runtime: org.gnome.Platform
-runtime-version: '46'
+runtime-version: "46"
 sdk: org.gnome.Sdk
 command: mdreadr
 separate-locales: false

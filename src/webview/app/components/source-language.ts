@@ -8,9 +8,7 @@ import { fromNullable, type Maybe } from "@onrails/maybe";
  * `plain` never highlights.
  */
 export type SourceLanguage =
-  | { kind: "markdown" }
-  | { kind: "plain" }
-  | { kind: "file"; path: string };
+  { kind: "markdown" } | { kind: "plain" } | { kind: "file"; path: string };
 
 export const markdownSource: SourceLanguage = { kind: "markdown" };
 export const plainSource: SourceLanguage = { kind: "plain" };

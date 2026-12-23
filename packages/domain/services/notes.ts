@@ -14,8 +14,7 @@ import type {
 import { NotesFileSchema } from "../schemas/index.ts";
 
 export type NotesDomainError =
-  | { _tag: "InvalidNotesFile"; message: string }
-  | { _tag: "NoteNotFound"; id: string };
+  { _tag: "InvalidNotesFile"; message: string } | { _tag: "NoteNotFound"; id: string };
 
 export const newId = (): string => crypto.randomUUID();
 

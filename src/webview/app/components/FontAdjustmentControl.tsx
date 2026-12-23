@@ -149,7 +149,7 @@ export function FontAdjustmentControl({
           size="sm"
           isDisabled={currentSize <= MIN_FONT_SIZE}
           icon={
-            <span className="select-none font-semibold text-(--color-text-secondary) text-xs transition-colors hover:text-(--color-text-primary)">
+            <span className="text-xs font-semibold text-(--color-text-secondary) transition-colors select-none hover:text-(--color-text-primary)">
               A-
             </span>
           }
@@ -261,9 +261,9 @@ export function FontAdjustmentControl({
           content={`Font settings, ${surface} at ${currentSize}px (${shortcutLabel("+")} / ${shortcutLabel("-")} / ${shortcutLabel("0")})`}
         >
           <Button label={`Font settings, ${surface} at ${currentSize}px`} variant="ghost" size="sm">
-            <span className="flex select-none items-center gap-1.5 font-semibold text-xs">
+            <span className="flex items-center gap-1.5 text-xs font-semibold select-none">
               <span className="font-serif text-sm">aA</span>
-              <span className="font-sans text-(--color-text-secondary) text-[11px]">
+              <span className="font-sans text-[11px] text-(--color-text-secondary)">
                 {currentSize}px
               </span>
             </span>
@@ -278,7 +278,7 @@ export function FontAdjustmentControl({
           size="sm"
           isDisabled={currentSize >= MAX_FONT_SIZE}
           icon={
-            <span className="select-none font-semibold text-(--color-text-secondary) text-sm transition-colors hover:text-(--color-text-primary)">
+            <span className="text-sm font-semibold text-(--color-text-secondary) transition-colors select-none hover:text-(--color-text-primary)">
               A+
             </span>
           }

@@ -286,14 +286,14 @@ export function DiagramViewer({ state, svgContent, errorMessage, label }: Diagra
         )}
 
         {state === "ready" && (isHovered || isDragging) && (
-          <div className="pointer-events-none absolute bottom-2 left-2 z-10 rounded-(--radius-inner) bg-(--color-background-muted) px-1.5 py-0.5 text-(--color-text-secondary) text-[10px]">
+          <div className="pointer-events-none absolute bottom-2 left-2 z-10 rounded-(--radius-inner) bg-(--color-background-muted) px-1.5 py-0.5 text-[10px] text-(--color-text-secondary)">
             {isDragging ? "Panning…" : "Drag to pan • Cmd/Ctrl + Scroll to zoom"}
           </div>
         )}
 
         <DiagramFrame
           aria-busy={state === "loading"}
-          className="relative flex min-h-37.5 cursor-grab select-none items-center justify-center active:cursor-grabbing"
+          className="relative flex min-h-37.5 cursor-grab items-center justify-center select-none active:cursor-grabbing"
           onMouseDown={handleMouseDown}
           onWheel={handleWheel}
         >
@@ -352,7 +352,7 @@ export function DiagramViewer({ state, svgContent, errorMessage, label }: Diagra
         />
 
         <div
-          className="relative flex min-h-0 flex-1 cursor-grab select-none items-center justify-center overflow-hidden p-6 active:cursor-grabbing sm:p-8"
+          className="relative flex min-h-0 flex-1 cursor-grab items-center justify-center overflow-hidden p-6 select-none active:cursor-grabbing sm:p-8"
           onMouseDown={handleModalMouseDown}
           onDoubleClick={handleModalDoubleClick}
           onWheel={handleModalWheel}
@@ -368,7 +368,7 @@ export function DiagramViewer({ state, svgContent, errorMessage, label }: Diagra
             }}
           />
 
-          <div className="pointer-events-none absolute bottom-4 left-4 z-10 rounded-(--radius-inner) border border-(--color-border) bg-(--color-background-popover) px-2.5 py-1 text-(--color-text-secondary) text-xs shadow-(--shadow-low)">
+          <div className="pointer-events-none absolute bottom-4 left-4 z-10 rounded-(--radius-inner) border border-(--color-border) bg-(--color-background-popover) px-2.5 py-1 text-xs text-(--color-text-secondary) shadow-(--shadow-low)">
             {isModalDragging
               ? "Panning…"
               : modalZoom === 1 && modalPan.x === 0 && modalPan.y === 0

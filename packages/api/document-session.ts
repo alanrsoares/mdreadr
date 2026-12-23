@@ -14,8 +14,7 @@ import { SessionStore, sessionStore } from "./session.ts";
 export type WatchFn = (path: string, listener: (eventType: string) => void) => FSWatcher;
 
 export type DocumentSaveError =
-  | { _tag: "DocumentNotOpen"; path: string }
-  | { _tag: "WriteFailed"; message: string };
+  { _tag: "DocumentNotOpen"; path: string } | { _tag: "WriteFailed"; message: string };
 
 export type DocumentSession = {
   /** Opens (or activates, if already open) a Document's tab, refreshing recents and watching it. */

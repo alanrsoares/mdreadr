@@ -11,11 +11,11 @@ export const ReaderSheet = tw.article(
   // while a long one grows the sheet, which is what keeps the header up.
   // `relative` is the find bar's containing block; nothing else in the sheet
   // is positioned, so it costs the layout nothing.
-  "relative flex min-h-full flex-col rounded-none border-0 bg-(--reader-paper-bg) overscroll-none",
+  "relative flex min-h-full flex-col overscroll-none rounded-none border-0 bg-(--reader-paper-bg)",
 );
 
 export const ReaderDocumentChrome = tw.header(
-  "sticky top-0 z-10 shrink-0 border-[var(--color-border)] border-b bg-[var(--reader-chrome-bg)] px-4 py-3.5 backdrop-blur-sm sm:px-6 md:px-8",
+  "sticky top-0 z-10 shrink-0 border-b border-[var(--color-border)] bg-[var(--reader-chrome-bg)] px-4 py-3.5 backdrop-blur-sm sm:px-6 md:px-8",
 );
 
 export const ReaderChromeControls = tw.div`mx-auto flex w-fit items-center justify-center gap-2`;
@@ -27,7 +27,7 @@ export const ReaderChromeStart = tw.div(
 );
 
 export const ReaderChromeEnd = tw.div(
-  "absolute right-4 top-1/2 -translate-y-1/2 sm:right-2 md:right-3.5",
+  "absolute top-1/2 right-4 -translate-y-1/2 sm:right-2 md:right-3.5",
 );
 
 export const ReaderDocumentBody = tw.div`min-h-0 flex-1`;
@@ -61,7 +61,7 @@ export const ReaderBadgeRow = tw.div`flex flex-wrap items-center gap-1.5`;
 export const ReviewColumn = tw.div`grid h-full min-h-0 w-full min-w-0 grid-rows-[auto_1fr_auto]`;
 
 export const ReviewHeader = tw.header(
-  "grid min-w-0 gap-2 border-(--color-border) border-b px-4 py-2.5",
+  "grid min-w-0 gap-2 border-b border-(--color-border) px-4 py-2.5",
 );
 
 export const ReviewTitleGroup = tw.div`flex min-w-0 items-baseline gap-2`;
@@ -71,7 +71,7 @@ export const ReviewBody = tw.div`min-h-0 min-w-0 overflow-y-auto overscroll-cont
 export const ReviewStack = tw.div`grid min-w-0 gap-3`;
 
 export const ReviewFooter = tw.footer(
-  "flex flex-wrap gap-2 border-(--color-border) border-t px-4 py-2.5",
+  "flex flex-wrap gap-2 border-t border-(--color-border) px-4 py-2.5",
 );
 
 export const ButtonRow = tw.div`flex flex-wrap gap-2`;
@@ -107,10 +107,10 @@ export const ThreadBadges = tw.div`flex flex-wrap items-center gap-1`;
 // Invisible at rest, so the column reads as text rather than as a toolbar, but
 // always in the tab order: focus-within brings it back for keyboard readers.
 export const ThreadActions = tw.div(
-  "flex items-center gap-1 opacity-0 transition-opacity duration-(--duration-fast) ease-(--ease-standard) focus-within:opacity-100 group-hover/thread:opacity-100 group-focus-within/thread:opacity-100",
+  "flex items-center gap-1 opacity-0 transition-opacity duration-(--duration-fast) ease-(--ease-standard) group-focus-within/thread:opacity-100 group-hover/thread:opacity-100 focus-within:opacity-100",
 );
 
-export const ThreadMeta = tw.p`m-0 min-w-0 flex-1 truncate text-(--color-text-secondary) text-xs`;
+export const ThreadMeta = tw.p`m-0 min-w-0 flex-1 truncate text-xs text-(--color-text-secondary)`;
 
 export const MessageList = tw.div`grid min-w-0 gap-2`;
 
@@ -129,10 +129,10 @@ export const MessageBubble = tw.div("grid min-w-0 gap-1 rounded-(--radius-inner)
 });
 
 export const MessageAuthor = tw.div(
-  "flex items-center gap-1 text-(--color-text-secondary) text-xs",
+  "flex items-center gap-1 text-xs text-(--color-text-secondary)",
 );
 
-export const MessageBody = tw.div`whitespace-pre-wrap break-words text-(--color-text-primary)`;
+export const MessageBody = tw.div`break-words whitespace-pre-wrap text-(--color-text-primary)`;
 
 export const ReplyStack = tw.div`grid gap-2`;
 
@@ -143,7 +143,7 @@ export const SuggestionCard = tw.div(
 );
 
 export const SuggestionText = tw.pre(
-  "m-0 max-h-48 overflow-auto whitespace-pre-wrap break-words font-mono text-(--color-text-primary) text-xs",
+  "m-0 max-h-48 overflow-auto font-mono text-xs break-words whitespace-pre-wrap text-(--color-text-primary)",
 );
 
 export const NoteAnchorButton = tw.button(
@@ -157,7 +157,7 @@ export const RecentItemRow = tw.div`group/recent w-full`;
 // trigger visible while its own menu is open, so it cannot fade out from under
 // the pointer.
 export const RecentItemActions = tw.span(
-  "opacity-0 transition-opacity duration-(--duration-fast) ease-(--ease-standard) focus-within:opacity-100 group-hover/recent:opacity-100 has-[[aria-expanded=true]]:opacity-100",
+  "opacity-0 transition-opacity duration-(--duration-fast) ease-(--ease-standard) group-hover/recent:opacity-100 focus-within:opacity-100 has-[[aria-expanded=true]]:opacity-100",
 );
 
 export const TocNav = tw.nav`p-3`;
