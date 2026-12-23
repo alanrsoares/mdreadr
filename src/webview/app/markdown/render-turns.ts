@@ -9,9 +9,6 @@
  * palette per page that goes unnoticed until the reader switches scheme, which
  * is exactly when every diagram re-renders at once.
  *
- * d2 remembers only the latest caller: a second request sent before the first
- * is answered takes the first one's reply, and the first never settles.
- *
  * So each drawing takes a turn. The queue is per renderer rather than per
  * diagram, because the thing being taken turns over is shared by all of them.
  */

@@ -1,4 +1,3 @@
-import { CheckListPlugin } from "@lexical/react/LexicalCheckListPlugin";
 import { LexicalComposer } from "@lexical/react/LexicalComposer";
 import { useLexicalComposerContext } from "@lexical/react/LexicalComposerContext";
 import { ContentEditable } from "@lexical/react/LexicalContentEditable";
@@ -54,10 +53,7 @@ const theme: EditorThemeClasses = {
     ul: "write-list",
     ol: "write-list",
     listitem: "write-item",
-    listitemChecked: "write-item write-item-checked",
-    listitemUnchecked: "write-item write-item-unchecked",
     nested: { listitem: "write-item-nested" },
-    checklist: "write-checklist",
   },
   codeHighlight: Object.fromEntries(SYNTAX_SLOTS.map((slot) => [slot, slotClass(slot)])),
   table: "write-table",
@@ -159,7 +155,6 @@ export function WriteEditor({ value, documentPath, onChange }: WriteEditorProps)
         <CodeHighlightPlugin />
         <ExternalDraftPlugin value={value} syncRef={syncRef} pendingRef={pendingRef} />
         <ListPlugin />
-        <CheckListPlugin />
         <LinkPlugin />
         <TablePlugin />
         <HorizontalRulePlugin />

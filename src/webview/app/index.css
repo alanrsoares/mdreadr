@@ -26,7 +26,7 @@ body,
 .reader-prose blockquote,
 .reader-prose td,
 .reader-prose th,
-.reader-prose div:not(.reader-kbd) {
+.reader-prose div:not(.reader-kbd, pre *) {
   font-family: var(--reader-prose-family);
 }
 
@@ -290,8 +290,16 @@ body,
   font-weight: var(--font-weight-semibold);
 }
 
+/* Rows are what a reader follows, so only rows get a rule: a full grid boxes in
+   every number and competes with the text. */
 .reader-prose table {
+  border: none;
   font-size: 0.9em;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+.reader-prose :is(th, td) {
+  border-inline-width: 0;
 }
 
 .reader-prose .reader-badge-link {

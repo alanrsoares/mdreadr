@@ -142,7 +142,7 @@ function slotForElement(element: Element): SyntaxSlot | null {
 }
 
 /**
- * Flat, non-overlapping, absolute-offset tokens for astryx's `tokenizer` prop.
+ * Flat, non-overlapping, absolute-offset tokens for an astryx custom language.
  * Must stay a module-level function: CodeBlock keys its token memo on the
  * callback identity, so an inline lambda would re-tokenize every render.
  */

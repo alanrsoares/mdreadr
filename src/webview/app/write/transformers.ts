@@ -1,3 +1,4 @@
+import { $isListItemNode } from "@lexical/list";
 import {
   $convertFromMarkdownString,
   $convertToMarkdownString,
@@ -24,8 +25,21 @@ import {
   TableNode,
   TableRowNode,
 } from "@lexical/table";
-import { $createParagraphNode } from "lexical";
-import { $createImageNode, $isImageNode, ImageNode } from "./nodes.tsx";
+import { $createParagraphNode, $createTextNode } from "lexical";
+import {
+  $createImageNode,
+  $createTaskNode,
+  $createVerbatimNode,
+  $isImageNode,
+  $isTaskNode,
+  $isVerbatimNode,
+  ImageNode,
+  TaskNode,
+  VerbatimNode,
+} from "./nodes.tsx";
+
+/** Writes emphasis beside Chinese, Japanese and Korean text as typed, not as entities. */
+export const EXPORT_OPTIONS = { punctuation: "cjk-friendly" } as const;
 
 const TABLE_ROW = /^\s*\|.*\|\s*$/;
 
@@ -101,7 +115,7 @@ export const TABLE: MultilineElementTransformer = {
       let isHeader = false;
       for (const cell of row.getChildren()) {
         if (!$isTableCellNode(cell)) continue;
-        cells.push(escapeCell($convertToMarkdownString(WRITE_TRANSFORMERS, cell)));
+        cells.push(escapeCell($convertToMarkdownString(WRITE_TRANSFORMERS, cell, EXPORT_OPTIONS)));
         isHeader = isHeader || cell.hasHeaderState(TableCellHeaderStates.ROW);
       }
       lines.push(`| ${cells.join(" | ")} |`);
@@ -148,7 +162,67 @@ export const IMAGE: TextMatchTransformer = {
 };
 
 /**
+ * `[ ]` and `[x]` at the start of a list item, in any kind of list. Read
+ * anywhere else, such as in a table cell, they stay the characters they are.
+ */
+export const TASK: TextMatchTransformer = {
+  type: "text-match",
+  dependencies: [TaskNode],
+  trigger: " ",
+  importRegExp: /^\[([ xX])\](?=\s|$)/,
+  // Typed, the closing space is part of the match and has to be put back.
+  regExp: /^\[([ xX]?)\] $/,
+  export: (node) => ($isTaskNode(node) ? node.getTextContent() : null),
+  replace: (textNode, match) => {
+    const typed = match[0].endsWith(" ");
+    if (!$isListItemNode(textNode.getParent()) || textNode.getPreviousSibling()) {
+      if (!typed) textNode.replace($createVerbatimNode(match[0]).setFormat(textNode.getFormat()));
+      return;
+    }
+    const task = $createTaskNode(match[1]?.toLowerCase() === "x");
+    textNode.replace(task);
+    if (typed) {
+      const space = $createTextNode(" ");
+      task.insertAfter(space);
+      space.selectEnd();
+    }
+  },
+};
+
+/**
+ * An HTML comment or tag, an autolink, a `<` that nothing on its line closes,
+ * or the label of a link reference or footnote definition. A `<` behind a
+ * backslash is text.
+ */
+const VERBATIM_PATTERN =
+  /(?<!\\)(?:<!--.*?-->|<[a-z/!?][^<>]*>|<[^\s<>@]+@[^\s<>@]+>|<(?=[^>]*$))|^\[[^\]]+\]:/i;
+
+/** Stands in for the text while the exporter puts the bold or italic marks around it. */
+const VERBATIM_SLOT = "\uE000";
+
+export const VERBATIM: TextMatchTransformer = {
+  type: "text-match",
+  dependencies: [VerbatimNode],
+  importRegExp: VERBATIM_PATTERN,
+  regExp: VERBATIM_PATTERN,
+  export: (node, _exportChildren, exportFormat) =>
+    $isVerbatimNode(node)
+      ? exportFormat(node, VERBATIM_SLOT).replace(VERBATIM_SLOT, () => node.getTextContent())
+      : null,
+  replace: (textNode, match) => {
+    textNode.replace($createVerbatimNode(match[0]).setFormat(textNode.getFormat()));
+  },
+};
+
+/**
  * Everything Write mode reads and writes. Image goes ahead of the link rule so
  * `![alt](src)` is not taken for a link behind a stray `!`.
  */
-export const WRITE_TRANSFORMERS: Transformer[] = [TABLE, THEMATIC_BREAK, IMAGE, ...TRANSFORMERS];
+export const WRITE_TRANSFORMERS: Transformer[] = [
+  TABLE,
+  THEMATIC_BREAK,
+  IMAGE,
+  TASK,
+  VERBATIM,
+  ...TRANSFORMERS,
+];

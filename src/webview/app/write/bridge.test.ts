@@ -118,6 +118,24 @@ describe("Write round trip", () => {
     expect(exported).toContain('![p](a.png "t")');
   });
 
+  it("writes back what it has no richer form for exactly as it was read", () => {
+    for (const source of [
+      "- plain\n- [ ] task\n- [x] done\n- plain",
+      "1. [ ] one\n2. [x] two",
+      "- [ ]\n- [x] a",
+      "| [ ] x | <br> |\n| --- | --- |\n| <kbd>a</kbd> | b |",
+      'Press **<kbd>K</kbd>** in <a href="a_b*c*">here</a> <!-- a > b -->',
+      '<div align="center">\n  <img src="a.png">\n</div>',
+      "See <https://x.com/a_b> or <a_b@c.com>, when a<b",
+      "[a]: https://x.com\n[^1]: note",
+      "**你好。**世界",
+    ]) {
+      expect(normalizeThroughEditor(source)).toBe(source);
+    }
+    // Escaped in the source, so it must not come back as a tag.
+    expect(normalizeThroughEditor("\\<b> &#60;i>")).toBe("&#60;b> &#60;i>");
+  });
+
   it("keeps untouched blocks verbatim across a sequence of edits", () => {
     const source = "* a\n* b\n\n| x   | y |\n|-----|---|\n| 1   | 2 |\n\nlast\n";
     const editor = createHeadlessEditor();

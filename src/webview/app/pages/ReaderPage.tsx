@@ -91,8 +91,8 @@ function ReaderPageContent() {
   const recentsSidebar = useRecentsSidebar();
   const notesSidebar = useResizable({
     defaultSize: 280,
-    minSizePx: 220,
-    maxSizePx: 480,
+    minSize: 220,
+    maxSize: 480,
     collapsible: true,
     autoSaveId: "mdreadr-notes-sidebar",
   });

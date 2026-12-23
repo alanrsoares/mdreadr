@@ -1,7 +1,6 @@
-import type { D2 } from "@terrastruct/d2";
+import type { D2 } from "@d2lang/d2";
 import type { ColorScheme } from "../theme/color-scheme-container.ts";
 import { DiagramViewer } from "./diagram-viewer.tsx";
-import { createRenderTurns } from "./render-turns.ts";
 import { type DrawDiagram, useDiagram } from "./useDiagram.ts";
 
 /**
@@ -22,27 +21,23 @@ const D2_THEME_ID: Record<ColorScheme, number> = { light: 0, dark: 200 };
  */
 let d2Instance: Promise<D2> | undefined;
 const loadD2 = (): Promise<D2> => {
-  d2Instance ??= import("@terrastruct/d2").then(({ D2 }) => new D2());
+  d2Instance ??= import("@d2lang/d2").then(({ D2 }) => new D2());
   return d2Instance;
 };
 
-const takeD2Turn = createRenderTurns();
-
 const drawD2: DrawDiagram = async (chart, colorScheme, isCancelled) => {
   const d2 = await loadD2();
-  return takeD2Turn(async () => {
-    if (isCancelled()) return undefined;
+  if (isCancelled()) return undefined;
 
-    const { diagram, renderOptions } = await d2.compile(chart);
-    // After the spread, not before it: `compile` returns a `themeID` of its own,
-    // so naming it first only to have it overwritten is how the theme came to be
-    // whatever d2 felt like. Both ids get the same palette, so no branch inside
-    // d2 can reach for the other one.
-    return d2.render(diagram, {
-      ...renderOptions,
-      themeID: D2_THEME_ID[colorScheme],
-      darkThemeID: D2_THEME_ID[colorScheme],
-    });
+  const { diagram, renderOptions } = await d2.compile(chart);
+  // After the spread, not before it: `compile` returns a `themeID` of its own,
+  // so naming it first only to have it overwritten is how the theme came to be
+  // whatever d2 felt like. Both ids get the same palette, so no branch inside
+  // d2 can reach for the other one.
+  return d2.render(diagram, {
+    ...renderOptions,
+    themeID: D2_THEME_ID[colorScheme],
+    darkThemeID: D2_THEME_ID[colorScheme],
   });
 };
 

@@ -2,7 +2,7 @@ import { $convertFromMarkdownString, $convertToMarkdownString } from "@lexical/m
 import { createEditor, type LexicalEditor } from "lexical";
 import { WRITE_NODES } from "./nodes.tsx";
 import { markdownBody } from "./splice.ts";
-import { WRITE_TRANSFORMERS } from "./transformers.ts";
+import { EXPORT_OPTIONS, WRITE_TRANSFORMERS } from "./transformers.ts";
 
 /** Fills the editor from a Document's markdown. Call inside an editor update. */
 export const $loadMarkdown = (markdown: string): void => {
@@ -10,7 +10,8 @@ export const $loadMarkdown = (markdown: string): void => {
 };
 
 /** The editor's content as markdown, normalized. Call inside an editor read or update. */
-export const $exportMarkdown = (): string => $convertToMarkdownString(WRITE_TRANSFORMERS);
+export const $exportMarkdown = (): string =>
+  $convertToMarkdownString(WRITE_TRANSFORMERS, undefined, EXPORT_OPTIONS);
 
 /**
  * An editor with no DOM, for reading a Document the way Write mode will: the

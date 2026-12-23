@@ -130,11 +130,6 @@ ol.write-list {
   list-style: decimal;
 }
 
-ul.write-checklist {
-  padding-inline-start: 0;
-  list-style: none;
-}
-
 .write-item-nested {
   list-style: none;
 }
@@ -143,46 +138,26 @@ ul.write-checklist {
   margin-block: 0.25rem;
 }
 
-.write-item-checked,
-.write-item-unchecked {
-  position: relative;
-  padding-inline-start: 1.75rem;
+/* A task item's checkbox stands where the bullet would. */
+.write-item:has(> .write-task) {
   list-style: none;
 }
 
-.write-item-checked::before,
-.write-item-unchecked::before {
-  content: "";
-  position: absolute;
-  inset-inline-start: 0;
-  top: 0.45em;
-  width: 1em;
-  height: 1em;
-  border: 1px solid var(--color-border-emphasized);
-  border-radius: 0.2em;
-  cursor: pointer;
+ul.write-list > .write-item > .write-task {
+  margin-inline-start: -1.5rem;
 }
 
-.write-item-checked::before {
-  background: var(--color-text-accent);
-  border-color: var(--color-text-accent);
+.write-task input {
+  width: 1rem;
+  height: 1rem;
+  margin: 0;
+  margin-inline-end: 0.5rem;
+  vertical-align: -0.125rem;
+  accent-color: var(--color-accent);
 }
 
-.write-item-checked::after {
-  content: "";
-  position: absolute;
-  inset-inline-start: 0.35em;
-  top: 0.6em;
-  width: 0.3em;
-  height: 0.55em;
-  border: solid var(--color-background-primary, #fff);
-  border-width: 0 2px 2px 0;
-  transform: rotate(45deg);
-}
-
-.write-item-checked {
+.write-item:has(> .write-task input:checked) {
   color: var(--color-text-secondary);
-  text-decoration: line-through;
 }
 
 .write-table {
