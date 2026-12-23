@@ -24,14 +24,14 @@ import { match } from "@onrails/pattern";
 import { useContainer, useStoreValues } from "@re-reduced/react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
-  ChatBubbleBottomCenterTextIcon,
+  AgentIcon,
   CheckIcon,
-  Cog6ToothIcon,
-  CommandLineIcon,
-  MagnifyingGlassIcon,
+  CloseIcon,
+  NoteIcon,
+  SearchIcon,
+  SystemIcon,
   TrashIcon,
-  XMarkIcon,
-} from "../icons.ts";
+} from "../icons.tsx";
 import { anchorDisplayLabel } from "../markdown/anchors.ts";
 import {
   buildReviewStream,
@@ -130,36 +130,45 @@ export function ReviewPanel({
     composerRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
   }, [pendingAnchor]);
 
+  // Nothing to filter, search or save until there is a thread.
+  const hasThreads = counts.total > 0;
+
   return (
     <ReviewColumn>
       <ReviewHeader>
         <ReviewTitleGroup>
           <Text type="label">Review</Text>
-          <Text type="supporting" size="xsm">
-            {counts.open} open
-          </Text>
+          {hasThreads ? (
+            <Text type="supporting" size="xsm">
+              {counts.open} open
+            </Text>
+          ) : null}
         </ReviewTitleGroup>
-        <SegmentedControl
-          label="Filter review items"
-          size="sm"
-          layout="fill"
-          value={filter}
-          onChange={(value) => store.actions.filterChanged(value as ReviewFilter)}
-        >
-          <SegmentedControlItem value="open" label="Open" />
-          <SegmentedControlItem value="resolved" label="Done" />
-          <SegmentedControlItem value="all" label="All" />
-        </SegmentedControl>
-        <TextInput
-          label="Search review"
-          isLabelHidden
-          size="sm"
-          hasClear
-          placeholder="Search threads"
-          startIcon={<Icon icon={MagnifyingGlassIcon} size="sm" />}
-          value={search}
-          onChange={store.actions.searchChanged}
-        />
+        {hasThreads ? (
+          <>
+            <SegmentedControl
+              label="Filter review items"
+              size="sm"
+              layout="fill"
+              value={filter}
+              onChange={(value) => store.actions.filterChanged(value as ReviewFilter)}
+            >
+              <SegmentedControlItem value="open" label="Open" />
+              <SegmentedControlItem value="resolved" label="Done" />
+              <SegmentedControlItem value="all" label="All" />
+            </SegmentedControl>
+            <TextInput
+              label="Search review"
+              isLabelHidden
+              size="sm"
+              hasClear
+              placeholder="Search threads"
+              startIcon={<Icon icon={SearchIcon} size="sm" />}
+              value={search}
+              onChange={store.actions.searchChanged}
+            />
+          </>
+        ) : null}
       </ReviewHeader>
 
       <ReviewBody>
@@ -187,7 +196,7 @@ export function ReviewPanel({
             </div>
           ) : null}
 
-          {visible.length === 0 ? (
+          {visible.length === 0 && !pendingAnchor ? (
             <ReviewEmptyState filter={filter} counts={counts} search={search} />
           ) : (
             visible.map((item, index) => (
@@ -217,15 +226,17 @@ export function ReviewPanel({
       {/* The disk lives at the bottom: saving and loading notes.json is the
           rarest thing done in this column, and it is named for the file. */}
       <ReviewFooter>
+        {hasThreads ? (
+          <Button
+            label="Save to file"
+            variant="ghost"
+            size="sm"
+            isLoading={isSaving}
+            onClick={() => void onSaveNotes()}
+          />
+        ) : null}
         <Button
-          label="Save to file"
-          variant="ghost"
-          size="sm"
-          isLoading={isSaving}
-          onClick={() => void onSaveNotes()}
-        />
-        <Button
-          label="Load from file"
+          label={hasThreads ? "Load from file" : "Load notes from a file"}
           variant="ghost"
           size="sm"
           isLoading={isLoadingNotes}
@@ -248,13 +259,13 @@ const emptyCopy = (filter: ReviewFilter, hasAny: boolean): { title: string; desc
             title: "Nothing open",
             description: "Every thread on this document is settled. Switch to All to reread them.",
           }
-        : { title: "No review yet", description: START_HINT },
+        : { title: "No notes yet", description: START_HINT },
     )
-    .with("all", () => ({ title: "No review yet", description: START_HINT }))
+    .with("all", () => ({ title: "No notes yet", description: START_HINT }))
     .exhaustive();
 
 const START_HINT =
-  "Use the anchor control beside a heading, paragraph, or code block. It appears when you hover or focus the block.";
+  "Point at a block and choose the note button in the margin. An agent connected over MCP can read and answer it.";
 
 type ReviewEmptyStateProps = { filter: ReviewFilter; counts: ReviewCounts; search: string };
 
@@ -273,7 +284,7 @@ function ReviewEmptyState({ filter, counts, search }: ReviewEmptyStateProps) {
     <EmptyState
       isCompact
       className="reader-empty-enter"
-      icon={<Icon icon={ChatBubbleBottomCenterTextIcon} size="lg" />}
+      icon={<Icon icon={NoteIcon} size="lg" />}
       title={title}
       description={description}
     />
@@ -517,7 +528,7 @@ function StatusActions({ status, onUpdateStatus, onDelete }: StatusActionsProps)
             variant="ghost"
             size="sm"
             isIconOnly
-            icon={<Icon icon={XMarkIcon} size="sm" />}
+            icon={<Icon icon={CloseIcon} size="sm" />}
             tooltip="Won't fix"
             onClick={() => void onUpdateStatus("wontfix")}
           />
@@ -546,8 +557,8 @@ function StatusActions({ status, onUpdateStatus, onDelete }: StatusActionsProps)
 const authorIcon = (author: Author) =>
   match(author.kind)
     .with("human", () => null)
-    .with("agent", () => <Icon icon={CommandLineIcon} size="xsm" />)
-    .with("system", () => <Icon icon={Cog6ToothIcon} size="xsm" />)
+    .with("agent", () => <Icon icon={AgentIcon} size="xsm" />)
+    .with("system", () => <Icon icon={SystemIcon} size="xsm" />)
     .exhaustive();
 
 type MessageTurnProps = { reply: Reply };

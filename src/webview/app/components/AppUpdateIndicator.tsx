@@ -2,7 +2,7 @@ import { Button } from "@astryxdesign/core/Button";
 import { Icon } from "@astryxdesign/core/Icon";
 import { Tooltip } from "@astryxdesign/core/Tooltip";
 import { useRef } from "react";
-import { ArrowDownTrayIcon, ArrowPathIcon, ExclamationTriangleIcon } from "../icons.ts";
+import { DownloadIcon, RefreshIcon, WarningIcon } from "../icons.tsx";
 import { createTreatyReaderApi } from "../session/reader-api.ts";
 import { useAppUpdate } from "../session/useAppUpdate.ts";
 
@@ -19,7 +19,7 @@ export function AppUpdateIndicator() {
           size="sm"
           variant="secondary"
           isLoading={isDownloading}
-          icon={<Icon icon={ArrowDownTrayIcon} size="xsm" />}
+          icon={<Icon icon={DownloadIcon} size="xsm" />}
           label={`Update to v${state.latestVersion}`}
           onClick={() => downloadUpdate()}
         />
@@ -59,7 +59,7 @@ export function AppUpdateIndicator() {
             size="sm"
             variant="primary"
             isLoading={isApplying}
-            icon={<Icon icon={ArrowPathIcon} size="xsm" />}
+            icon={<Icon icon={RefreshIcon} size="xsm" />}
             label="Restart to Update"
             onClick={() => applyUpdate()}
           />
@@ -75,10 +75,10 @@ export function AppUpdateIndicator() {
         <div ref={containerRef}>
           <Button
             size="sm"
-            variant="destructive"
+            variant="secondary"
             isLoading={isDownloading}
-            icon={<Icon icon={ExclamationTriangleIcon} size="xsm" />}
-            label="Update Failed — Retry"
+            icon={<Icon icon={WarningIcon} size="xsm" />}
+            label="Update failed. Retry"
             onClick={() => downloadUpdate()}
           />
           <Tooltip

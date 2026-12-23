@@ -10,10 +10,18 @@ copy of the values.
 
 ## 1. Physical Scene & Palette Strategy
 - **Physical Scene**: Technical reviewer reading architectural documents under ambient room lighting, prioritizing clarity over visual stimulation.
-- **Palette Strategy**: Restrained neutrals, no pure `#000` / `#fff`. Astryx neutral ships pure white dark-mode body text, so `mdreadrTheme.ts` overrides `--color-text-primary` to `light-dark(#111111, #f2ede6)` - 17.8:1 light, 14.9:1 dark against the paper.
-  - Light mode: subtle warm/paper tone neutrals.
-  - Dark mode: deep slate/charcoal tones.
-- **Single accent: cobalt.** `--color-accent: light-dark(#1c7ea8, #5ebae7)`, text-on-surface variant `--color-text-accent`. Used strictly for active Anchors, focal states, and unread Note indicators, at <= 10% surface coverage. There is no second accent; the green `--color-background-green` wash is reserved for the "changed on disk" signal and is a state colour, not an accent.
+- **Palette Strategy**: Restrained neutrals, no pure `#000` / `#fff`. Astryx neutral ships pure white dark-mode body text, so `mdreadrTheme.ts` overrides `--color-text-primary` to `light-dark(#1a1714, #f2ede6)`: body text stays above 14:1 against the paper in both schemes.
+- **Two surfaces, no third.** The *frame* (`--color-background-body`: window bar, sidebar, review column) and the *paper* (`--reader-paper-bg`: the Document, its toolbar and its outline). The paper is the lighter of the two in either scheme, and both are warm, as is everything drawn on them. The surface says where a thing belongs, so neighbours need no divider. Cards and popovers sit one step above the paper; they are not a third place.
+- **Appearance follows the desktop** until the reader picks the other one. Picking the desktop's own again goes back to following it (`preferenceFor`).
+- **Single accent: cobalt.** `--color-accent: light-dark(#1c7ea8, #5ebae7)`, text-on-surface variant `--color-text-accent`. Used strictly for active Anchors, focal states, primary buttons, and unread Note indicators, at <= 10% surface coverage. There is no second accent; the green `--color-background-green` wash is reserved for the "changed on disk" signal and is a state colour, not an accent.
+
+## 1a. Window & Icons
+- **One row of window chrome** (`WindowBar.tsx`), 48px: sidebar, tabs and Open at the start, what belongs to the window at the end. On macOS it is the title bar, with the traffic lights in it, so anything in it that is not a control must drag the window and every control must opt out (`WindowBarGroup`, `WindowBarTabs`). The Document toolbar and the review header share its height, so the rows line up across the columns.
+- **Chrome is quiet.** Window controls are ghost buttons of one size. The active tab is a piece of the paper cut into the frame: no stripe, no accent. The toolbar's hairline appears only once text passes under it.
+- **A control appears when it can do something.** No notes: no filter, search or save. Nothing open: no `+` beside the page's own Open button.
+- **One icon family**, drawn for this app in `src/webview/app/icons.tsx`: 16-unit grid, 1.25 stroke, round caps, open shapes. A new glyph is drawn there to the same rules; do not import an icon package. Files in lists wear the family's page if they are markdown and a coloured badge if they are anything else.
+- **The interface uses the system font.** Only the Document has a typeface of its own.
+- On macOS, controls keep the arrow cursor; the hand belongs to links.
 
 ## 2. Typography & Rhythm Invariants
 - **Measure (line length)**: owned by `getReaderMeasurePx` in `src/webview/app/theme/measure.ts`, published as `--reader-measure` on the reader sheet and capped per prose block. Em-based on purpose: the measure then holds constant in characters across every font size step. That var is the only cap on the column; do not add a second `ch`- or `px`-based one (see the comment in `src/webview/app/ui/reader.tsx`).
@@ -39,6 +47,8 @@ copy of the values.
   - Blocks carrying Notes get a tinted background wash plus an inset marker. **No layout shift**: never animate or add `padding` / `border` that reflows prose. `.reader-block-has-note` uses an accent wash, an `inset` box shadow for the rule, and a negative inline margin that cancels its own padding, so toggling a Note moves nothing.
   - Activating an Anchor smooth-scrolls the target block to viewport centre and plays a brief attention flash, no jump.
 - **Block cursor**: `j` / `k` move the cursor block to block, `J` / `K` to the next or previous heading (`src/webview/app/hooks/useReaderBlockNavigation.ts`). Movement sets real focus, not just scroll, which is what makes the hover-only gutter controls reachable from the keyboard.
+- **Diagrams are drawn in the reader's palette** (`diagram-palette.ts`), Mermaid and D2 alike. An edge is content, not a border, so it has to stand out from the page.
+- **A toggle at the top stays at the top.** With nothing scrolled there is no position to restore, and lining the first block up with the fold would eat the margin above it.
 - **Preview <-> Edit is one surface**: both modes share `ReaderColumn` - same centring, same padding, same measure law - and the editor is transparent, borderless and gutterless so `--reader-paper-bg` shows through. Toggling changes the typeface, not the layout: the first glyph keeps its x. The body must not be keyed on the view mode either, or the enter animation replays as a flash.
   - Reading position carries across the toggle (`src/webview/app/hooks/useViewModeHandoff.ts`): rendered blocks and their source offsets form a piecewise-linear map, read *before* the mode flips because the outgoing view unmounts.
   - The document chrome is sticky over the whole document, so the sheet must not be height-capped to one viewport (`ReaderSheet` is `min-h-full`, never `h-full`).

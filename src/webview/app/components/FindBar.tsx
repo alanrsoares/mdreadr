@@ -5,7 +5,7 @@ import { Text } from "@astryxdesign/core/Text";
 import { TextInput } from "@astryxdesign/core/TextInput";
 import { type KeyboardEvent, useEffect, useRef } from "react";
 import type { DocumentFind } from "../hooks/useDocumentFind.ts";
-import { ChevronDownIcon, ChevronUpIcon, MagnifyingGlassIcon, XMarkIcon } from "../icons.ts";
+import { ChevronDownIcon, ChevronUpIcon, CloseIcon, SearchIcon } from "../icons.tsx";
 import { FindBarShell, FindCount } from "../ui/layout.tsx";
 
 export type FindBarProps = { find: DocumentFind };
@@ -55,7 +55,7 @@ export function FindBar({ find }: FindBarProps) {
           isLabelHidden
           size="sm"
           hasClear
-          startIcon={<Icon icon={MagnifyingGlassIcon} size="sm" />}
+          startIcon={<Icon icon={SearchIcon} size="sm" />}
           placeholder="Find"
           value={find.query}
           onChange={find.setQuery}
@@ -90,7 +90,7 @@ export function FindBar({ find }: FindBarProps) {
           tooltip="Close find"
           variant="ghost"
           size="sm"
-          icon={<Icon icon={XMarkIcon} size="sm" />}
+          icon={<Icon icon={CloseIcon} size="sm" />}
           onClick={find.close}
         />
       </HStack>

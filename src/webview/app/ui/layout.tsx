@@ -25,8 +25,28 @@ export const ReaderSheet = tw.article(
   },
 );
 
+// One height for every row of window chrome and one for the controls in it, so
+// that the bars line up across the columns.
+export const WindowBarFrame = tw.div(
+  "reader-window-bar electrobun-webkit-app-region-drag flex h-12 w-full items-center gap-2 px-2.5 select-none",
+);
+
+export const WindowBarGroup = tw.div(
+  "electrobun-webkit-app-region-no-drag flex shrink-0 items-center gap-1",
+);
+
+export const WindowBarTabs = tw.div(
+  "electrobun-webkit-app-region-no-drag flex min-w-0 items-center gap-1",
+);
+
+/** The open Documents, one on top of the other. Beside the sidebar the paper has
+ *  a corner, and a Document's own panels cover the one the shell draws. */
+export const PaperStack = tw.div("h-full min-h-0 overflow-clip", {
+  variants: { $hasCorner: { true: "sm:rounded-ss-(--radius-page)", false: "" } },
+});
+
 export const ReaderDocumentChrome = tw.header(
-  "sticky top-0 z-10 shrink-0 border-b border-[var(--color-border)] bg-[var(--reader-chrome-bg)] px-4 py-3.5 backdrop-blur-sm sm:px-6 md:px-8",
+  "reader-document-chrome sticky top-0 z-10 flex h-12 shrink-0 items-center border-b border-(--color-border) bg-(--reader-chrome-bg) px-4 backdrop-blur-sm select-none",
 );
 
 export const ReaderChromeControls = tw.div`mx-auto flex w-fit items-center justify-center gap-2`;
@@ -34,12 +54,10 @@ export const ReaderChromeControls = tw.div`mx-auto flex w-fit items-center justi
 // Mirrors ReaderChromeEnd on the other side, so the centred mode switch stays
 // centred on the sheet rather than being pushed by whatever sits beside it.
 export const ReaderChromeStart = tw.div(
-  "absolute top-1/2 left-4 -translate-y-1/2 tabular-nums sm:left-2 md:left-3.5",
+  "reader-chrome-start absolute top-1/2 left-4 -translate-y-1/2 tabular-nums",
 );
 
-export const ReaderChromeEnd = tw.div(
-  "absolute top-1/2 right-4 -translate-y-1/2 sm:right-2 md:right-3.5",
-);
+export const ReaderChromeEnd = tw.div("absolute top-1/2 right-2.5 -translate-y-1/2");
 
 export const ReaderDocumentBody = tw.div("reader-document-body min-h-0 flex-1", {
   variants: {
@@ -55,7 +73,7 @@ export const ReaderDocumentBody = tw.div("reader-document-body min-h-0 flex-1", 
 // push the prose down the moment the reader opens it, and the chrome's own
 // controls are not what they are reaching for while searching.
 export const FindBarShell = tw.div(
-  "absolute inset-0 z-20 flex items-center justify-end gap-2 bg-(--reader-chrome-bg-solid) px-4 sm:px-6 md:px-8",
+  "absolute inset-0 z-20 flex items-center justify-end gap-2 bg-(--reader-chrome-bg-solid) px-2.5",
 );
 
 /** Fixed width so the step buttons hold still as the count changes. */
@@ -77,19 +95,15 @@ export const ReaderBadgeRow = tw.div`flex flex-wrap items-center gap-1.5`;
 // sit in the footer because they are the rarest thing in the column.
 export const ReviewColumn = tw.div`grid h-full min-h-0 w-full min-w-0 grid-rows-[auto_1fr_auto]`;
 
-export const ReviewHeader = tw.header(
-  "grid min-w-0 gap-2 border-b border-(--color-border) px-4 py-2.5",
-);
+export const ReviewHeader = tw.header("grid min-w-0 gap-2.5 px-4 pb-3");
 
-export const ReviewTitleGroup = tw.div`flex min-w-0 items-baseline gap-2`;
+export const ReviewTitleGroup = tw.div`-mb-2.5 flex h-12 min-w-0 items-center gap-2`;
 
-export const ReviewBody = tw.div`min-h-0 min-w-0 overflow-y-auto overscroll-contain px-4 py-3`;
+export const ReviewBody = tw.div`min-h-0 min-w-0 overflow-y-auto overscroll-contain px-4 pb-4`;
 
 export const ReviewStack = tw.div`grid min-w-0 gap-3`;
 
-export const ReviewFooter = tw.footer(
-  "flex flex-wrap gap-2 border-t border-(--color-border) px-4 py-2.5",
-);
+export const ReviewFooter = tw.footer("flex flex-wrap gap-1 px-1 py-2");
 
 export const ButtonRow = tw.div`flex flex-wrap gap-2`;
 
@@ -182,14 +196,9 @@ export const RecentItemActions = tw.span(
   "opacity-0 transition-opacity duration-(--duration-fast) ease-(--ease-standard) group-hover/recent:opacity-100 focus-within:opacity-100 has-[[aria-expanded=true]]:opacity-100",
 );
 
-export const TocNav = tw.nav`p-3`;
+// Starts level with the text, under the toolbar's line.
+export const TocNav = tw.nav`px-3 pt-16 pb-6`;
 
 export const MermaidBlock = tw.div(
   "overflow-auto rounded-(--radius-container) border border-(--color-border) p-4",
-);
-
-export const TabStripDirtyDot = tw.span`size-1.5 shrink-0 rounded-full bg-(--color-text-accent)`;
-
-export const TabStripCloseButton = tw.span(
-  "grid shrink-0 place-items-center rounded-(--radius-inner) p-0.5 opacity-0 transition-opacity duration-(--duration-fast) ease-(--ease-standard) group-hover:opacity-100 hover:bg-(--color-background-muted)",
 );

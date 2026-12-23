@@ -1,33 +1,23 @@
 import { AlertDialog } from "@astryxdesign/core/AlertDialog";
 import { AppShell } from "@astryxdesign/core/AppShell";
 import { Button } from "@astryxdesign/core/Button";
-import { Divider } from "@astryxdesign/core/Divider";
 import { EmptyState } from "@astryxdesign/core/EmptyState";
-import { HStack } from "@astryxdesign/core/HStack";
-import { Icon } from "@astryxdesign/core/Icon";
-import { IconButton } from "@astryxdesign/core/IconButton";
 import { useResizable } from "@astryxdesign/core/Resizable";
-import { Tooltip } from "@astryxdesign/core/Tooltip";
-import { TopNav, TopNavHeading } from "@astryxdesign/core/TopNav";
 import { VisuallyHidden } from "@astryxdesign/core/VisuallyHidden";
 import { VStack } from "@astryxdesign/core/VStack";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { registerAppCommand } from "../appCommands.ts";
 import { AppLogo } from "../components/AppLogo.tsx";
-import { AppUpdateIndicator } from "../components/AppUpdateIndicator.tsx";
-import { ColorSchemeToggle } from "../components/ColorSchemeToggle.tsx";
-import { LinuxAppMenu } from "../components/LinuxAppMenu.tsx";
-import { McpSettingsButton } from "../components/McpSettingsButton.tsx";
 import { McpSettingsDialog } from "../components/McpSettingsDialog.tsx";
-import { formatDisplayPath, pathFileName, truncatePathMiddle } from "../components/path-display.ts";
+import { formatDisplayPath, pathFileName } from "../components/path-display.ts";
 import { ReaderDropHint } from "../components/ReaderDropHint.tsx";
 import { RecentsSidebar } from "../components/RecentsSidebar.tsx";
 import { RecentsSidebarProvider, useRecentsSidebar } from "../components/RecentsSidebarContext.tsx";
-import { TabStrip } from "../components/TabStrip.tsx";
-import { FolderOpenIcon, ViewColumnsIcon } from "../icons.ts";
+import { WindowBar } from "../components/WindowBar.tsx";
 import { beginReaderTiming } from "../performance.ts";
 import { createTreatyReaderApi } from "../session/reader-api.ts";
 import { useDocumentTabs } from "../session/useReaderSession.ts";
+import { PaperStack } from "../ui/layout.tsx";
 import { ReaderTab, type ReaderTabHandle } from "./ReaderTab.tsx";
 import { UnsavedReaderTab } from "./UnsavedReaderTab.tsx";
 
@@ -35,60 +25,8 @@ const readerApi = createTreatyReaderApi();
 
 const UNSAVED_TAB_ID = "__unsaved__";
 
-/** The mark sits beside a two-line block (name over path), so it reads as a
- *  peer of that stack rather than of the first line: the default 28px leaves it
- *  floating small against 44px of text. Single-line headings keep the default. */
-const STACKED_LOGO_SIZE = 36;
-
-type ReaderDocumentTopNavHeadingProps = {
-  documentPath?: string;
-  unsavedName?: string;
-  homeDirectory?: string;
-};
-
-function ReaderDocumentTopNavHeading({
-  documentPath,
-  unsavedName,
-  homeDirectory,
-}: ReaderDocumentTopNavHeadingProps) {
-  const anchorRef = useRef<HTMLDivElement>(null);
-
-  if (unsavedName) {
-    return (
-      <TopNavHeading
-        logo={<AppLogo size={STACKED_LOGO_SIZE} />}
-        heading={unsavedName}
-        subheading="Unsaved"
-      />
-    );
-  }
-
-  if (!documentPath) {
-    return <TopNavHeading logo={<AppLogo />} heading="mdreadr" />;
-  }
-
-  const displayPath = formatDisplayPath(documentPath, homeDirectory);
-  // Keeps the heading block from growing to the width of an absolute path.
-  const subheading = truncatePathMiddle(displayPath);
-
-  return (
-    <>
-      <div ref={anchorRef}>
-        <TopNavHeading
-          logo={<AppLogo size={STACKED_LOGO_SIZE} />}
-          heading={pathFileName(documentPath)}
-          subheading={subheading}
-        />
-      </div>
-      {subheading !== documentPath ? (
-        <Tooltip content={documentPath} placement="below" alignment="start" anchorRef={anchorRef} />
-      ) : null}
-    </>
-  );
-}
-
 function ReaderPageContent() {
-  const recentsSidebar = useRecentsSidebar();
+  const { isCollapsed: isSidebarHidden } = useRecentsSidebar();
   const notesSidebar = useResizable({
     defaultSize: 280,
     minSize: 220,
@@ -261,17 +199,11 @@ function ReaderPageContent() {
         if (effectiveActiveId) handleRequestCloseTab(effectiveActiveId);
       }),
       registerAppCommand("toggle-notes-sidebar", toggleNotesSidebar),
-      registerAppCommand("toggle-navigation-sidebar", () => recentsSidebar.toggleCollapsed()),
     ];
     return () => {
       for (const cleanup of cleanups) cleanup();
     };
-  }, [
-    effectiveActiveId,
-    handleRequestCloseTab,
-    toggleNotesSidebar,
-    recentsSidebar.toggleCollapsed,
-  ]);
+  }, [effectiveActiveId, handleRequestCloseTab, toggleNotesSidebar]);
 
   const handleLoadNotes = useCallback(() => tabsRef.current.load(), []);
 
@@ -331,10 +263,10 @@ function ReaderPageContent() {
     ...tabs.tabs.map((tab) => ({
       id: tab.id,
       label: pathFileName(tab.document.path),
-      path: tab.document.path,
+      location: formatDisplayPath(tab.document.path, tabs.homeDirectory),
     })),
     ...(unsavedDrop
-      ? [{ id: UNSAVED_TAB_ID, label: unsavedDrop.name, path: unsavedDrop.name }]
+      ? [{ id: UNSAVED_TAB_ID, label: unsavedDrop.name, location: "Not saved yet" }]
       : []),
   ];
 
@@ -345,56 +277,22 @@ function ReaderPageContent() {
   return (
     <AppShell
       contentPadding={0}
+      hiddenRegions={isSidebarHidden ? ["sideNav"] : []}
+      mobileNav={{ hasToggle: false, breakpoint: "sm" }}
       topNav={
-        <TopNav
-          label="Reader"
-          heading={
-            // The Linux menu bar rides in the heading slot, not startContent:
-            // startContent collapses into the mobile drawer at narrow widths,
-            // and a File/Edit/View bar that disappears when the window shrinks
-            // is worse than no bar at all. Here it stays pinned left of the
-            // chrome, right after the app title, like a GTK header bar.
-            <HStack gap={2} vAlign="center">
-              <ReaderDocumentTopNavHeading
-                documentPath={activeDocumentPath}
-                unsavedName={isUnsavedActive ? unsavedDrop?.name : undefined}
-                homeDirectory={tabs.homeDirectory}
-              />
-              <LinuxAppMenu />
-            </HStack>
-          }
-          endContent={
-            <HStack gap={2} vAlign="center">
-              <AppUpdateIndicator />
-              {/* Toggles read as one run of equal-weight icon buttons, tight
-                  enough to group; the divider then separates state-of-the-view
-                  controls from the one action, which is the only accent here. */}
-              <HStack gap={1} vAlign="center">
-                <ColorSchemeToggle />
-                <McpSettingsButton onClick={() => setIsMcpSettingsOpen(true)} />
-                <IconButton
-                  label={notesSidebar.isCollapsed ? "Show notes sidebar" : "Hide notes sidebar"}
-                  tooltip={notesSidebar.isCollapsed ? "Show notes sidebar" : "Hide notes sidebar"}
-                  variant={notesSidebar.isCollapsed ? "ghost" : "secondary"}
-                  isDisabled={isEmpty}
-                  icon={<Icon icon={ViewColumnsIcon} size="sm" />}
-                  onClick={toggleNotesSidebar}
-                />
-              </HStack>
-              <Divider orientation="vertical" style={{ height: 20 }} />
-              {/* The only persistent Open control now that the sidebar no
-                  longer carries one, so it stays put whether or not a document
-                  is open, and takes the accent to read as the page's action. */}
-              <IconButton
-                label="Open…"
-                tooltip="Open…"
-                variant="primary"
-                icon={<Icon icon={FolderOpenIcon} size="sm" />}
-                isLoading={tabs.isOpening}
-                onClick={tabs.pick}
-              />
-            </HStack>
-          }
+        <WindowBar
+          tabs={{
+            tabs: tabStripEntries,
+            activeId: effectiveActiveId,
+            dirtyIds,
+            onActivate: handleActivateTab,
+            onRequestClose: handleRequestCloseTab,
+          }}
+          isOpening={tabs.isOpening}
+          onOpen={tabs.pick}
+          isNotesHidden={notesSidebar.isCollapsed}
+          onToggleNotes={toggleNotesSidebar}
+          onOpenMcpSettings={() => setIsMcpSettingsOpen(true)}
         />
       }
       sideNav={
@@ -415,7 +313,7 @@ function ReaderPageContent() {
       {isEmpty ? (
         <EmptyState
           className="reader-empty-enter h-full justify-center"
-          icon={<AppLogo size={48} />}
+          icon={<AppLogo size={112} />}
           title="No document open"
           actions={
             <VStack gap={3} hAlign="center">
@@ -431,52 +329,42 @@ function ReaderPageContent() {
           }
         />
       ) : (
-        <div className="flex h-full min-h-0 flex-col">
-          <TabStrip
-            tabs={tabStripEntries}
-            activeId={effectiveActiveId}
-            dirtyIds={dirtyIds}
-            onActivate={handleActivateTab}
-            onRequestClose={handleRequestCloseTab}
-          />
+        <PaperStack $hasCorner={!isSidebarHidden}>
+          {tabs.tabs.map((tab) => (
+            <div key={tab.id} className="h-full" hidden={effectiveActiveId !== tab.id}>
+              <ReaderTab
+                ref={tabRefFor(tab.id)}
+                readerApi={readerApi}
+                tabId={tab.id}
+                isActive={effectiveActiveId === tab.id}
+                notesSidebar={notesSidebar}
+                onOpenPath={handleOpenPath}
+                onDropUnsaved={handleDropUnsaved}
+                onDirtyChange={handleDirtyChange}
+                onAnnounce={setLiveMessage}
+                onLoadNotes={handleLoadNotes}
+                isLoadingNotes={tabs.isLoadingNotes}
+              />
+            </div>
+          ))}
 
-          <div className="min-h-0 flex-1">
-            {tabs.tabs.map((tab) => (
-              <div key={tab.id} className="h-full" hidden={effectiveActiveId !== tab.id}>
-                <ReaderTab
-                  ref={tabRefFor(tab.id)}
-                  readerApi={readerApi}
-                  tabId={tab.id}
-                  isActive={effectiveActiveId === tab.id}
-                  notesSidebar={notesSidebar}
-                  onOpenPath={handleOpenPath}
-                  onDropUnsaved={handleDropUnsaved}
-                  onDirtyChange={handleDirtyChange}
-                  onAnnounce={setLiveMessage}
-                  onLoadNotes={handleLoadNotes}
-                  isLoadingNotes={tabs.isLoadingNotes}
-                />
-              </div>
-            ))}
-
-            {unsavedDrop ? (
-              <div className="h-full" hidden={effectiveActiveId !== UNSAVED_TAB_ID}>
-                <UnsavedReaderTab
-                  key={unsavedDrop.key}
-                  name={unsavedDrop.name}
-                  content={unsavedDrop.content}
-                  notesSidebar={notesSidebar}
-                  isActive={effectiveActiveId === UNSAVED_TAB_ID}
-                  isSaving={tabs.isSavingDropped}
-                  onOpenPath={handleOpenPath}
-                  onDropUnsaved={handleDropUnsaved}
-                  onDirtyChange={handleDirtyChange}
-                  onSaveAs={handleSaveAs}
-                />
-              </div>
-            ) : null}
-          </div>
-        </div>
+          {unsavedDrop ? (
+            <div className="h-full" hidden={effectiveActiveId !== UNSAVED_TAB_ID}>
+              <UnsavedReaderTab
+                key={unsavedDrop.key}
+                name={unsavedDrop.name}
+                content={unsavedDrop.content}
+                notesSidebar={notesSidebar}
+                isActive={effectiveActiveId === UNSAVED_TAB_ID}
+                isSaving={tabs.isSavingDropped}
+                onOpenPath={handleOpenPath}
+                onDropUnsaved={handleDropUnsaved}
+                onDirtyChange={handleDirtyChange}
+                onSaveAs={handleSaveAs}
+              />
+            </div>
+          ) : null}
+        </PaperStack>
       )}
 
       <AlertDialog

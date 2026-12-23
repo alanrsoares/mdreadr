@@ -7,6 +7,37 @@ body,
   background: var(--reader-paper-bg);
 }
 
+/* The window bar is the title bar on a Mac: the traffic lights sit in it. */
+:root[data-platform="mac"] .reader-window-bar {
+  padding-inline-start: 5rem;
+}
+
+/* A Mac keeps the arrow over its controls; the hand belongs to links. */
+:root[data-platform="mac"]
+  :is(button, summary, [role="tab"], [role="radio"], [role="menuitem"], [role="option"], label) {
+  cursor: default;
+}
+
+::selection {
+  background: color-mix(in srgb, var(--color-accent) 30%, transparent);
+}
+
+/* The toolbar's hairline marks text passing under it, so at the top of a
+   Document, where nothing does, there is none. */
+@supports (animation-timeline: scroll()) {
+  @keyframes reader-chrome-edge {
+    from {
+      border-color: transparent;
+    }
+  }
+
+  .reader-document-chrome {
+    animation: reader-chrome-edge linear both;
+    animation-timeline: scroll(nearest);
+    animation-range: 0 1.5rem;
+  }
+}
+
 .sr-only {
   border: 0;
   clip: rect(0, 0, 0, 0);
@@ -79,18 +110,6 @@ body,
 
 .reader-prose :is(h1, h2, h3, h4, h5, h6) {
   scroll-margin-top: 5rem;
-}
-
-.reader-app-logo {
-  display: block;
-  flex-shrink: 0;
-  border-radius: var(--radius-inner);
-  margin-inline: auto;
-  transition: transform var(--duration-fast) var(--ease-standard);
-}
-
-.reader-app-logo:hover {
-  transform: scale(1.04);
 }
 
 @keyframes reader-composer-pulse {
@@ -171,14 +190,6 @@ body,
 
 .reader-reveal {
   animation: reader-reveal var(--duration-fast) var(--ease-standard) both;
-}
-
-.reader-notes-panel {
-  transition: box-shadow var(--duration-fast) var(--ease-standard);
-}
-
-.reader-notes-panel[data-pending="true"] {
-  box-shadow: inset 3px 0 0 0 var(--color-text-accent);
 }
 
 .reader-main-drop-overlay {
@@ -351,14 +362,6 @@ body,
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .reader-app-logo {
-    transition: none;
-  }
-
-  .reader-app-logo:hover {
-    transform: none;
-  }
-
   .reader-enter,
   .reader-note-enter,
   .reader-sheet-enter,

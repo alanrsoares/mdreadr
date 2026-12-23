@@ -15,13 +15,7 @@ import {
   useRef,
   useState,
 } from "react";
-import {
-  ChatBubbleBottomCenterTextIcon,
-  CodeBracketIcon,
-  LinkIcon,
-  ListBulletIcon,
-  QueueListIcon,
-} from "../icons.ts";
+import { BulletListIcon, LinkIcon, NumberedListIcon, QuoteIcon, SourceIcon } from "../icons.tsx";
 import {
   closesTheEditor,
   type EditorIntent,
@@ -89,12 +83,12 @@ const ESCAPE: Keystroke = {
 const TOOL_GLYPHS: Record<EditorToolId, ReactNode> = {
   bold: <span className="text-xs leading-none font-bold">B</span>,
   italic: <span className="font-serif text-xs leading-none italic">I</span>,
-  code: <Icon icon={CodeBracketIcon} size="sm" />,
+  code: <Icon icon={SourceIcon} size="sm" />,
   strike: <span className="text-xs leading-none line-through">S</span>,
   link: <Icon icon={LinkIcon} size="sm" />,
-  quote: <Icon icon={ChatBubbleBottomCenterTextIcon} size="sm" />,
-  bullet: <Icon icon={ListBulletIcon} size="sm" />,
-  ordered: <Icon icon={QueueListIcon} size="sm" />,
+  quote: <Icon icon={QuoteIcon} size="sm" />,
+  bullet: <Icon icon={BulletListIcon} size="sm" />,
+  ordered: <Icon icon={NumberedListIcon} size="sm" />,
   "heading-1": <span className="text-[11px] leading-none font-bold">H1</span>,
   "heading-2": <span className="text-[11px] leading-none font-bold">H2</span>,
   "heading-3": <span className="text-[11px] leading-none font-bold">H3</span>,

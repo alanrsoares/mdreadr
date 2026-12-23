@@ -378,6 +378,10 @@ const mainWindow = new BrowserWindow({
   url: viewUrl,
   preload: `window.__MDREADR_API__ = ${JSON.stringify(apiBase)}; window.__MDREADR_WEBVIEW_TOKEN__ = ${JSON.stringify(webviewToken)};`,
   frame: savedFrame,
+  // On a Mac the webview's own top row is the title bar (`WindowBar.tsx`).
+  ...(process.platform === "darwin"
+    ? { titleBarStyle: "hiddenInset" as const, trafficLightOffset: { x: 0, y: 0 } }
+    : {}),
 });
 
 rememberWindowFrame(mainWindow);

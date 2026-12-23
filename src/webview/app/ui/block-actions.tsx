@@ -1,7 +1,7 @@
 import { Icon } from "@astryxdesign/core/Icon";
 import { Tooltip } from "@astryxdesign/core/Tooltip";
 import type { BlockAnchor } from "@mdreadr/domain";
-import { MapPinIcon, PencilSquareIcon } from "../icons.ts";
+import { AddNoteIcon, WriteIcon } from "../icons.tsx";
 import { anchorDisplayLabel } from "../markdown/anchors.ts";
 
 type EditBlockButtonProps = {
@@ -24,7 +24,7 @@ export function EditBlockButton({ onEdit, anchor }: EditBlockButtonProps) {
           onEdit(anchor);
         }}
       >
-        <Icon icon={PencilSquareIcon} size="sm" />
+        <Icon icon={WriteIcon} size="sm" />
       </button>
     </Tooltip>
   );
@@ -50,7 +50,7 @@ export function PinButton({ onPin, anchor }: PinButtonProps) {
           onPin(anchor);
         }}
       >
-        <Icon icon={MapPinIcon} size="sm" />
+        <Icon icon={AddNoteIcon} size="sm" />
       </button>
     </Tooltip>
   );

@@ -4,7 +4,7 @@ import { type ResizableRegion, ResizeHandle } from "@astryxdesign/core/Resizable
 import { Stack } from "@astryxdesign/core/Stack";
 import type { ReactNode, RefObject } from "react";
 import type { FileDropHandlers } from "../hooks/useFileDrop.ts";
-import { ArrowDownTrayIcon } from "../icons.ts";
+import { DownloadIcon } from "../icons.tsx";
 import { ReaderContent } from "../ui/layout.tsx";
 
 type ReaderTabShellProps = {
@@ -18,8 +18,6 @@ type ReaderTabShellProps = {
   mainRef: RefObject<HTMLDivElement | null>;
   drop: FileDropHandlers;
   isDragOver: boolean;
-  /** Highlights the notes column while a pinned block is awaiting a note. */
-  isNotesPending?: boolean;
 };
 
 /**
@@ -29,6 +27,7 @@ type ReaderTabShellProps = {
  * Responsive contract:
  *   > 1024px  outline 200 | document well | notes (resizable, default 280)
  *   <= 1024px notes collapse (ReaderPage drives it off a media query)
+ *   the outline goes when it would leave the text less than about 24rem
  */
 export const ReaderTabShell = ({
   notesSidebar,
@@ -38,17 +37,21 @@ export const ReaderTabShell = ({
   mainRef,
   drop,
   isDragOver,
-  isNotesPending = false,
 }: ReaderTabShellProps) => (
   <Layout
     height="fill"
+    className="@container"
     start={
       <LayoutPanel
         width={200}
         padding={0}
-        hasDivider
         label="Table of contents"
-        className="bg-(--color-background-surface)"
+        // On the paper, not beside it: the outline is part of the Document.
+        className={
+          notesSidebar.isCollapsed
+            ? "bg-(--reader-paper-bg) @max-[40rem]:hidden"
+            : "bg-(--reader-paper-bg) @max-[58rem]:hidden"
+        }
       >
         {outline}
       </LayoutPanel>
@@ -67,7 +70,7 @@ export const ReaderTabShell = ({
           data-active={isDragOver ? "true" : "false"}
         >
           <Stack gap={2} vAlign="center" hAlign="center" className="reader-drop-overlay-content">
-            <Icon icon={ArrowDownTrayIcon} size="lg" />
+            <Icon icon={DownloadIcon} size="lg" />
             Drop to open
           </Stack>
         </div>
@@ -86,8 +89,7 @@ export const ReaderTabShell = ({
           resizable={notesSidebar.props}
           padding={0}
           label="Notes"
-          data-pending={isNotesPending ? "true" : "false"}
-          className="reader-notes-panel bg-(--color-background-surface)"
+          className="bg-(--color-background-body)"
         >
           {notes}
         </LayoutPanel>

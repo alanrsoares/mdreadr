@@ -1,12 +1,17 @@
 import { Icon } from "@astryxdesign/core/Icon";
-import tw, { cva } from "@styled-cva/react";
+import tw from "@styled-cva/react";
 import type { KeyboardEvent, MouseEvent } from "react";
-import { XMarkIcon } from "../icons.ts";
-import { fileIcon } from "./file-icons.ts";
+import { CloseIcon } from "../icons.tsx";
+import { FileGlyph } from "./FileGlyph.tsx";
 
-export type TabStripEntry = { id: string; label: string; path?: string };
+export type TabStripEntry = {
+  id: string;
+  label: string;
+  /** Where the file lives, as the reader would say it. */
+  location: string;
+};
 
-type TabStripProps = {
+export type TabStripProps = {
   tabs: TabStripEntry[];
   activeId: string | null;
   dirtyIds: ReadonlySet<string>;
@@ -14,21 +19,24 @@ type TabStripProps = {
   onRequestClose: (id: string) => void;
 };
 
+// The active tab is a piece of the paper below it, cut out of the frame: the
+// surface says which one is open, so it needs no line and no accent.
 const Tab = tw.div(
   [
-    "group relative flex h-full cursor-pointer items-center gap-2",
-    "border-r border-(--color-border) px-3 text-xs transition-colors",
+    "group relative flex h-7 max-w-56 min-w-24 items-center gap-1.5",
+    "rounded-(--radius-inner)",
+    "ps-2.5 pe-1.5 text-[0.8125rem] transition-colors",
     "duration-(--duration-fast) ease-(--ease-standard) outline-none",
-    "focus-visible:ring-1 focus-visible:ring-(--color-text-accent)",
+    "focus-visible:ring-2 focus-visible:ring-(--color-text-accent)",
     "focus-visible:ring-inset",
   ],
   {
     variants: {
       $isActive: {
-        true: "bg-(--reader-paper-bg) font-medium text-(--color-text-primary)",
+        true: "bg-(--reader-paper-bg) text-(--color-text-primary) shadow-xs",
         false: [
-          "bg-transparent text-(--color-text-secondary)",
-          "hover:bg-(--color-background-muted)",
+          "text-(--color-text-secondary)",
+          "hover:bg-(--color-overlay-hover)",
           "hover:text-(--color-text-primary)",
         ],
       },
@@ -36,28 +44,21 @@ const Tab = tw.div(
   },
 );
 
-const tabIcon = cva("shrink-0 transition-colors", {
-  variants: {
-    $isActive: {
-      true: "text-(--color-text-accent)",
-      false: "text-(--color-text-secondary) opacity-60 group-hover:opacity-100",
-    },
-  },
-});
-
 const CloseButton = tw.button(
   [
-    "grid size-4.5 place-items-center rounded-(--radius-inner)",
-    "text-(--color-text-secondary) transition-all",
-    "duration-(--duration-fast) hover:bg-(--color-background-muted)",
-    "hover:text-(--color-text-primary) focus:opacity-100",
+    "grid size-4.5 place-items-center rounded-[0.25rem]",
+    "text-(--color-text-secondary)",
+    "transition-[opacity,background-color,color]",
+    "duration-(--duration-fast) hover:bg-(--color-overlay-hover)",
+    "hover:text-(--color-text-primary) focus-visible:opacity-100",
+    "active:bg-(--color-overlay-pressed)",
   ],
   {
     variants: {
       $reveal: {
         // Takes the place of the unsaved dot, so it stays out of the way of it.
         dirty: "absolute inset-0 opacity-0 group-hover:opacity-100",
-        active: "opacity-60 hover:opacity-100",
+        active: "opacity-70 hover:opacity-100",
         idle: "opacity-0 group-hover:opacity-100",
       },
     },
@@ -70,13 +71,11 @@ const closeReveal = (isDirty: boolean, isActive: boolean) => {
 };
 
 export function TabStrip({ tabs, activeId, dirtyIds, onActivate, onRequestClose }: TabStripProps) {
-  if (tabs.length === 0) return null;
-
   return (
     <div
       role="tablist"
       aria-label="Open documents"
-      className="relative flex h-9 shrink-0 [scrollbar-width:none] items-stretch overflow-x-auto border-b border-(--color-border) bg-(--color-background-surface) select-none [&::-webkit-scrollbar]:hidden"
+      className="flex min-w-0 [scrollbar-width:none] items-center gap-1 overflow-x-auto [&::-webkit-scrollbar]:hidden"
     >
       {tabs.map((tab, index) => {
         const isActive = tab.id === activeId;
@@ -86,6 +85,7 @@ export function TabStrip({ tabs, activeId, dirtyIds, onActivate, onRequestClose 
           <Tab
             key={tab.id}
             role="tab"
+            title={tab.location}
             $isActive={isActive}
             aria-selected={isActive}
             tabIndex={isActive ? 0 : -1}
@@ -105,29 +105,9 @@ export function TabStrip({ tabs, activeId, dirtyIds, onActivate, onRequestClose 
               }
             }}
           >
-            {isActive ? (
-              <span
-                aria-hidden
-                className="absolute inset-x-0 top-0 h-[2px] bg-(--color-text-accent)"
-              />
-            ) : null}
+            <FileGlyph path={tab.label} />
 
-            {isActive ? (
-              <span
-                aria-hidden
-                className="absolute inset-x-0 -bottom-px h-px bg-(--reader-paper-bg)"
-              />
-            ) : null}
-
-            <Icon
-              icon={fileIcon(tab.path ?? tab.label)}
-              size="sm"
-              className={tabIcon({ $isActive: isActive })}
-            />
-
-            <span className="max-w-[140px] truncate leading-none sm:max-w-[200px]">
-              {tab.label}
-            </span>
+            <span className="min-w-0 flex-1 truncate">{tab.label}</span>
 
             <div className="relative flex size-4.5 shrink-0 items-center justify-center">
               {isDirty ? (
@@ -153,7 +133,7 @@ export function TabStrip({ tabs, activeId, dirtyIds, onActivate, onRequestClose 
                   onRequestClose(tab.id);
                 }}
               >
-                <Icon icon={XMarkIcon} size="sm" />
+                <Icon icon={CloseIcon} size="xsm" />
               </CloseButton>
             </div>
           </Tab>

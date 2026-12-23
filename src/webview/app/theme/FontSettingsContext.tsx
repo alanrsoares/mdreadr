@@ -53,7 +53,7 @@ export function useFontSettings() {
 export function getReaderFontFamilyCss(family: ReaderFontFamily): string {
   switch (family) {
     case "sans":
-      return '"Figtree Variable", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+      return 'system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
     case "mono":
       return 'ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace';
     default:
@@ -64,7 +64,7 @@ export function getReaderFontFamilyCss(family: ReaderFontFamily): string {
 export function getEditorFontFamilyCss(family: EditorFontFamily): string {
   switch (family) {
     case "sans":
-      return '"Figtree Variable", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+      return 'system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
     default:
       return 'ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace';
   }
