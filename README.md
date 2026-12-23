@@ -77,7 +77,7 @@ bun run start -- /path/to/file.md
 ## Test & typecheck
 
 ```bash
-bun check
+bun run qa
 ```
 
 Runs Biome (strict recommended, warnings as errors), TypeScript, and tests.

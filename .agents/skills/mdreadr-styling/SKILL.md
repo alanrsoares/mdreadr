@@ -75,7 +75,7 @@ Run after UI edits:
 ```bash
 bun run lint:fix    # safe fixes
 bunx biome check --write --unsafe .   # class sorting (unsafe)
-bun run check
+bun run qa
 ```
 
 **Long class strings:** prefer `tw.div("…")` or `tw.div("base", { variants })` over a long single-line `` tw.div`…` `` — the Grit plugin does not length-check call-form CVA strings.

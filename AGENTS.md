@@ -59,10 +59,10 @@ Use `bun` for everything.
 
 | Command | Purpose |
 |---------|---------|
-| `bun run check` | **Milestone gate** — Biome CI + typecheck + tests |
+| `bun run qa` | **Milestone gate** — Biome CI + typecheck + tests |
 | `bun run lint` | Biome check |
 | `bun run lint:fix` | Biome check --write |
-| `bun run typecheck` | `tsc --noEmit` |
+| `bun run typecheck` | `bun check` |
 | `bun test` | Unit tests |
 | `bun run tersify:dry` | Preview `@onrails/codemod --tersify` |
 | `bun run tersify` | Apply tersify refactors (then `lint:fix`) |
@@ -104,7 +104,7 @@ References: [`.agents/references/RAILWAY.md`](.agents/references/RAILWAY.md), [`
 - **Scope**: Minimal diffs; match neighboring code and Biome formatting (2 spaces, double quotes).
 - **Security**: Never commit secrets; loopback-only API in v1.
 
-Run `bun run check` after every milestone before claiming done.
+Run `bun run qa` after every milestone before claiming done.
 
 ## 7. Testing
 

@@ -1,7 +1,7 @@
 /**
  * Boots the packaged app and requires it to actually come up.
  *
- * `bun run check` and the Vite bundle step both pass happily on a build that
+ * `bun run qa` and the Vite bundle step both pass happily on a build that
  * cannot start — a broken native bundle, a missing copied asset, an entrypoint
  * that throws on import. This runs the real artifact from `build/` and waits
  * until the app is actually serving on its API port, which only happens after

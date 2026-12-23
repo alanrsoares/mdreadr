@@ -23,7 +23,7 @@ Distilled from greenfield build + first Linux bring-up. **Do not duplicate** —
 | Styling | Astryx chrome + `@styled-cva/react` layout; **intrinsic CVA** `tw.div("…", { variants })` not `.cva()` |
 | Lint | Biome strict + `@styled-cva/biome-plugin` + `useSortedClasses` |
 | Refactors | `@onrails/codemod --tersify` via `bun run tersify` → `lint:fix` |
-| Milestone | `bun run check` |
+| Milestone | `bun run qa` |
 
 ## Linux bring-up (hard-won)
 

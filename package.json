@@ -20,11 +20,11 @@
     "tersify": "onrails-codemod-neverthrow . --tersify",
     "tersify:dry": "onrails-codemod-neverthrow . --tersify --dry",
     "test": "bun test",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "bun check",
     "astryx": "bunx astryx",
     "theme:build": "bunx astryx theme build src/webview/app/theme/mdreadrTheme.ts --out src/webview/app/theme/mdreadr.css && biome format --write src/webview/app/theme",
     "postinstall": "electrobun prepare",
-    "check": "biome ci --error-on-warnings . && bun run typecheck && bun test"
+    "qa": "biome ci --error-on-warnings . && bun run typecheck && bun test"
   },
   "dependencies": {
     "@astryxdesign/core": "^0.5.4",

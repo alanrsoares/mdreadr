@@ -43,4 +43,4 @@ Electrobun does **not** own app business logic. The webview does **not** touch t
 3. **Route** — `packages/api/index.ts` (Zod body, `ResultAsync`, map errors to HTTP)
 4. **Treaty client usage** — `src/webview/app/pages/*.tsx` via TanStack Query
 5. **Test** — domain unit test + API `app.handle()` test
-6. **Check** — `bun run check`
+6. **Check** — `bun run qa`
