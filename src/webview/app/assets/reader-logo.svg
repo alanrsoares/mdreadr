@@ -1,38 +1,41 @@
-
-<?xml version="1.0" encoding="iso-8859-1"?>
-<!-- Uploaded to: SVG Repo, www.svgrepo.com, Generator: SVG Repo Mixer Tools -->
-<svg version="1.1" id="Layer_1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" 
-	 viewBox="0 0 512.001 512.001" xml:space="preserve" aria-label="Reader Logo">
-<path style="fill:#5EBAE7;" d="M256.001,432.48H7.856V40.253h221.799c14.55,0,26.344,11.795,26.344,26.344V432.48H256.001z"/>
-<path style="fill:#36A9E1;" d="M256.001,432.48h-56.032V40.253h20.401c19.679,0,35.631,15.953,35.631,35.632V432.48H256.001z"/>
-<path style="fill:#5EBAE7;" d="M256.001,432.48h248.143V40.253H281.306c-13.976,0-25.306,11.33-25.306,25.306L256.001,432.48
-	L256.001,432.48z"/>
-<path style="fill:#36A9E1;" d="M256.001,432.48h56.032V40.253h-26.975c-16.048,0-29.057,13.01-29.057,29.057L256.001,432.48
-	L256.001,432.48z"/>
-<g>
-	<path style="fill:#1D1D1B;" d="M280.015,31.641c-9.752,0-18.49,4.407-24.341,11.329c-5.838-6.486-14.293-10.575-23.686-10.575H0
-		v407.941h231.986c8.909,0,16.158,7.248,16.158,16.157h15.713v-0.755c0-8.909,7.249-16.158,16.158-16.158h231.986V31.641H280.015z
-		 M231.986,424.624H15.713V48.109h216.273c8.909,0,16.158,7.249,16.158,16.158v364.764
-		C243.403,426.23,237.88,424.624,231.986,424.624z M496.287,423.868H280.015c-5.893,0-11.417,1.607-16.158,4.407V64.267v-0.755
-		c0-8.909,7.249-16.158,16.158-16.158h216.273v376.514H496.287z"/>
-	<rect x="248" y="464.647" style="fill:#1D1D1B;" width="16.009" height="15.713"/>
-</g>
-<g>
-	<rect x="47.88" y="88.431" style="fill:#FFFFFF;" width="168.095" height="15.713"/>
-	<rect x="47.88" y="128.447" style="fill:#FFFFFF;" width="168.095" height="15.713"/>
-	<rect x="47.88" y="168.472" style="fill:#FFFFFF;" width="168.095" height="15.713"/>
-	<rect x="47.88" y="208.498" style="fill:#FFFFFF;" width="168.095" height="15.713"/>
-	<rect x="47.88" y="248.523" style="fill:#FFFFFF;" width="168.095" height="15.713"/>
-	<rect x="47.88" y="288.549" style="fill:#FFFFFF;" width="168.095" height="15.713"/>
-	<rect x="47.88" y="328.564" style="fill:#FFFFFF;" width="168.095" height="15.713"/>
-	<rect x="47.88" y="368.59" style="fill:#FFFFFF;" width="168.095" height="15.713"/>
-	<rect x="296.028" y="88.431" style="fill:#FFFFFF;" width="168.095" height="15.713"/>
-	<rect x="296.028" y="128.447" style="fill:#FFFFFF;" width="168.095" height="15.713"/>
-	<rect x="296.028" y="168.472" style="fill:#FFFFFF;" width="168.095" height="15.713"/>
-	<rect x="296.028" y="208.498" style="fill:#FFFFFF;" width="168.095" height="15.713"/>
-	<rect x="296.028" y="248.523" style="fill:#FFFFFF;" width="168.095" height="15.713"/>
-	<rect x="296.028" y="288.549" style="fill:#FFFFFF;" width="168.095" height="15.713"/>
-	<rect x="296.028" y="328.564" style="fill:#FFFFFF;" width="168.095" height="15.713"/>
-	<rect x="296.028" y="368.59" style="fill:#FFFFFF;" width="168.095" height="15.713"/>
-</g>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <title>mdreadr</title>
+  <defs>
+    <linearGradient id="tile" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#6cc7f0"/>
+      <stop offset="0.5" stop-color="#36a9e1"/>
+      <stop offset="1" stop-color="#1a78a4"/>
+    </linearGradient>
+    <linearGradient id="page" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#fffdf9"/>
+      <stop offset="0.72" stop-color="#faf6ef"/>
+      <stop offset="1" stop-color="#dcd5c8"/>
+    </linearGradient>
+    <filter id="lift" x="-20%" y="-20%" width="140%" height="150%">
+      <feDropShadow dx="0" dy="22" stdDeviation="22" flood-color="#06344b" flood-opacity="0.42"/>
+    </filter>
+    <filter id="drop" x="-10%" y="-10%" width="120%" height="125%">
+      <feDropShadow dx="0" dy="12" stdDeviation="12" flood-color="#000" flood-opacity="0.28"/>
+    </filter>
+    <path id="sheet" d="M512 372C446 318 352 298 262 304a22 22 0 0 0-20 22v356a22 22 0 0 0 23 22c88-4 180 16 247 66Z"/>
+  </defs>
+  <path d="M383.4 100L640.6 100C722.2 100 763 100 806.9 113.9C854.9 131.3 892.7 169.1 910.1 217.1C924 261 924 301.8 924 383.4L924 640.6C924 722.2 924 763 910.1 806.9C892.7 854.9 854.9 892.7 806.9 910.1C763 924 722.2 924 640.6 924L383.4 924C301.8 924 261 924 217.1 910.1C169.1 892.7 131.3 854.9 113.9 806.9C100 763 100 722.2 100 640.6L100 383.4C100 301.8 100 261 113.9 217.1C131.3 169.1 169.1 131.3 217.1 113.9C261 100 301.8 100 383.4 100Z" fill="url(#tile)" filter="url(#drop)"/>
+  <path d="M383.4 100L640.6 100C722.2 100 763 100 806.9 113.9C854.9 131.3 892.7 169.1 910.1 217.1C924 261 924 301.8 924 383.4L924 640.6C924 722.2 924 763 910.1 806.9C892.7 854.9 854.9 892.7 806.9 910.1C763 924 722.2 924 640.6 924L383.4 924C301.8 924 261 924 217.1 910.1C169.1 892.7 131.3 854.9 113.9 806.9C100 763 100 722.2 100 640.6L100 383.4C100 301.8 100 261 113.9 217.1C131.3 169.1 169.1 131.3 217.1 113.9C261 100 301.8 100 383.4 100Z" fill="none" stroke="#fff" stroke-opacity="0.22" stroke-width="4"/>
+  <g filter="url(#lift)">
+    <path id="cover" fill="#0e5478" d="M512 796C440 748 350 728 236 736a28 28 0 0 1-30-28V348a28 28 0 0 1 28-28h556a28 28 0 0 1 28 28v360a28 28 0 0 1-30 28c-114-8-204 12-276 60Z"/>
+    <use href="#sheet" fill="url(#page)"/>
+    <use href="#sheet" fill="url(#page)" transform="matrix(-1 0 0 1 1024 0)"/>
+  </g>
+  <g id="detail" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path stroke="#1c7ea8" stroke-width="20" d="M314 368l-13 78M354 371l-13 78M290 391l78 6M286 421l78 6"/>
+    <path stroke="#1c7ea8" stroke-width="24" d="M398 411c24 5 45 12 62 21"/>
+    <path stroke="#b9b1a4" stroke-width="20" d="M296 512C350 512 408 521 456 542M296 566C350 566 408 575 456 596M296 620C326 620 352 622 392 628"/>
+    <g transform="matrix(-1 0 0 1 1024 0)">
+      <path stroke="#b9b1a4" stroke-width="20" d="M296 376C350 376 408 385 456 406"/>
+      <path stroke="#bfe5f8" stroke-width="58" d="M296 446C350 446 408 455 456 476"/>
+      <path stroke="#1c7ea8" stroke-width="20" d="M296 446C350 446 408 455 456 476"/>
+      <path stroke="#b9b1a4" stroke-width="20" d="M296 516C350 516 408 525 456 546M296 570C350 570 408 579 456 600"/>
+    </g>
+    <g transform="matrix(-1 0 0 1 1024 0)"><path stroke="#b9b1a4" stroke-width="20" d="M360 632C396 634 428 643 456 654"/></g>
+  </g>
 </svg>
