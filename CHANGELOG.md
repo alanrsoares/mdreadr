@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.24.0](https://github.com/alanrsoares/mdreadr/compare/v0.23.0...v0.24.0) (2026-12-24)
+
+
+### Features
+
+* **webview:** colour markdown source in Edit ([#101](https://github.com/alanrsoares/mdreadr/issues/101)) ([ccd4fa3](https://github.com/alanrsoares/mdreadr/commit/ccd4fa38e019b1f770ea272fa0593d522990ddc3))
+
 ## [0.23.0](https://github.com/alanrsoares/mdreadr/compare/v0.22.0...v0.23.0) (2026-12-24)
 
 
