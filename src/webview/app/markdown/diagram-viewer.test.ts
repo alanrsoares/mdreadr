@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { prepareModalSvg } from "./diagram-viewer.tsx";
+import { capAtOwnWidth, prepareModalSvg } from "./diagram-viewer.tsx";
 
 describe("prepareModalSvg", () => {
   it("safely handles server / non-DOM environments", () => {
@@ -28,5 +28,22 @@ describe("prepareModalSvg", () => {
     expect(styles.maxHeight).toBe("100%");
     expect(styles.width).toBe("100%");
     expect(styles.height).toBe("100%");
+  });
+});
+
+describe("capAtOwnWidth", () => {
+  const capped = (viewBox: string | null, maxWidth = "") => {
+    const svg = { getAttribute: () => viewBox, style: { maxWidth } };
+    capAtOwnWidth({ querySelector: () => svg } as unknown as HTMLElement);
+    return svg.style.maxWidth;
+  };
+
+  it("caps a drawing that only gives its size in the viewBox", () => {
+    expect(capped("0 0 92 416")).toBe("92px");
+  });
+
+  it("leaves a drawing alone that has its own cap, or no size at all", () => {
+    expect(capped("0 0 656 64", "600px")).toBe("600px");
+    expect(capped(null)).toBe("");
   });
 });

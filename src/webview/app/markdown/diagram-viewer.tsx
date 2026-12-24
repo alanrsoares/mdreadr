@@ -36,6 +36,14 @@ export function prepareModalSvg(container: HTMLElement) {
   svg.style.height = "100%";
 }
 
+/** Keeps a small drawing from being blown up to the whole column. Mermaid caps
+ *  its own; D2 gives its size in the `viewBox` only. */
+export function capAtOwnWidth(container: HTMLElement) {
+  const svg = container.querySelector("svg");
+  const width = Number(svg?.getAttribute("viewBox")?.split(" ")[2]);
+  if (svg && !svg.style.maxWidth && width > 0) svg.style.maxWidth = `${width}px`;
+}
+
 /** Shared zoom/pan/modal chrome around a rendered diagram SVG. */
 export function DiagramViewer({ state, svgContent, errorMessage, label }: DiagramViewerProps) {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -63,6 +71,7 @@ export function DiagramViewer({ state, svgContent, errorMessage, label }: Diagra
   useEffect(() => {
     if (state === "ready" && svgContent && containerRef.current) {
       containerRef.current.innerHTML = svgContent;
+      capAtOwnWidth(containerRef.current);
     }
   }, [state, svgContent]);
 
@@ -302,7 +311,10 @@ export function DiagramViewer({ state, svgContent, errorMessage, label }: Diagra
           ) : null}
           <div
             ref={containerRef}
-            className="transition-transform duration-75 ease-out [&>svg]:h-auto [&>svg]:w-full [&>svg]:max-w-full"
+            hidden={state !== "ready"}
+            // Full width, because the drawing is sized as a share of this box:
+            // a box that shrinks to its content shows every drawing 300px wide.
+            className="w-full transition-transform duration-75 ease-out [&>svg]:mx-auto [&>svg]:h-auto [&>svg]:w-full [&>svg]:max-w-full"
             style={{
               transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})`,
               transformOrigin: "center center",

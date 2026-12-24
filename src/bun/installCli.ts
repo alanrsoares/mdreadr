@@ -13,6 +13,15 @@ function resolveAppBundlePath(): string | null {
   return appBundlePath.endsWith(".app") ? appBundlePath : null;
 }
 
+/** All of it in `message`: macOS does not show `detail`. */
+async function showInstallFailure(message: string, reason: string): Promise<void> {
+  await Utils.showMessageBox({
+    type: "error",
+    title: "Install failed",
+    message: `${message}\n\n${reason}`,
+  });
+}
+
 export async function installCliCommand(): Promise<void> {
   if (process.platform === "linux") {
     const launcherPath = resolve(PATHS.RESOURCES_FOLDER, "..", "bin", "launcher");
@@ -28,12 +37,10 @@ export async function installCliCommand(): Promise<void> {
         body: `Installed '${APP_NAME}' command to ${userBinPath}`,
       });
     } catch (e) {
-      await Utils.showMessageBox({
-        type: "error",
-        title: "Install failed",
-        message: `Could not install the '${APP_NAME}' command to ${userBinPath}.`,
-        detail: e instanceof Error ? e.message : String(e),
-      });
+      await showInstallFailure(
+        `Could not install the '${APP_NAME}' command to ${userBinPath}.`,
+        e instanceof Error ? e.message : String(e),
+      );
     }
     return;
   }
@@ -75,12 +82,10 @@ export async function installCliCommand(): Promise<void> {
       `do shell script "${shellCmd}" with administrator privileges`,
     ]);
     if (result.exitCode !== 0) {
-      await Utils.showMessageBox({
-        type: "error",
-        title: "Install failed",
-        message: `Could not install the '${APP_NAME}' command.`,
-        detail: new TextDecoder().decode(result.stderr),
-      });
+      const reason = new TextDecoder().decode(result.stderr).trim();
+      // The reader closed the password prompt, and knows it.
+      if (reason.endsWith("(-128)")) return;
+      await showInstallFailure(`Could not install the '${APP_NAME}' command.`, reason);
       return;
     }
   }
