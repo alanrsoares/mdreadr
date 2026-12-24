@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.26.1](https://github.com/alanrsoares/mdreadr/compare/v0.26.0...v0.26.1) (2026-12-24)
+
+
+### Bug Fixes
+
+* **webview:** show diagrams at their own size ([#108](https://github.com/alanrsoares/mdreadr/issues/108)) ([f367fe3](https://github.com/alanrsoares/mdreadr/commit/f367fe35909e8331f3bbeb2fcfa1a3719a7efa67))
+
 ## [0.26.0](https://github.com/alanrsoares/mdreadr/compare/v0.25.0...v0.26.0) (2026-12-24)
 
 
