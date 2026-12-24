@@ -18,5 +18,9 @@ export const isDirty = (state: DraftState, path: string | undefined): boolean =>
 /** Discard the Draft entirely. */
 export const discardDraft = (_state: DraftState): DraftState => emptyDraft;
 
-/** Mark the Draft as saved: keep its path, clear its edits. */
-export const draftSaved = (state: DraftState): DraftState => ({ path: state.path, text: null });
+/**
+ * Mark `savedText` as saved: keep the path, clear the edits. Text typed while
+ * the save was under way is not on disk yet, so that Draft stays.
+ */
+export const draftSaved = (state: DraftState, savedText: string): DraftState =>
+  state.text === savedText ? { path: state.path, text: null } : state;

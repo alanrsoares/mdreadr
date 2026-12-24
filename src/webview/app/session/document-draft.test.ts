@@ -37,8 +37,15 @@ describe("discardDraft", () => {
 describe("draftSaved", () => {
   test("keeps the path but clears the text", () => {
     const dirty = editDraft("/tmp/doc.md", "changed", "original");
-    const saved = draftSaved(dirty);
+    const saved = draftSaved(dirty, "changed");
     expect(saved).toEqual({ path: "/tmp/doc.md", text: null });
     expect(isDirty(saved, "/tmp/doc.md")).toBe(false);
+  });
+
+  test("keeps text typed while the save was under way", () => {
+    const typedOn = editDraft("/tmp/doc.md", "changed again", "original");
+    const saved = draftSaved(typedOn, "changed");
+    expect(saved).toEqual({ path: "/tmp/doc.md", text: "changed again" });
+    expect(isDirty(saved, "/tmp/doc.md")).toBe(true);
   });
 });

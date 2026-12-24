@@ -82,8 +82,8 @@ const ReaderTabInner = forwardRef<ReaderTabHandle, ReaderTabProps>(function Read
     onNotesSaved: () => {
       onAnnounce("Notes saved");
     },
-    onDocumentSaved: () => {
-      store.actions.draftMarkedSaved();
+    onDocumentSaved: (savedText) => {
+      store.actions.draftMarkedSaved(savedText);
       onAnnounce("Document saved");
     },
   });
@@ -128,8 +128,11 @@ const ReaderTabInner = forwardRef<ReaderTabHandle, ReaderTabProps>(function Read
     [documentPath, content, store],
   );
 
+  // What this Tab last wrote, so its own write is not taken for someone else's.
+  const ownWriteRef = useRef<string | null>(null);
   const saveDraft = useCallback(async () => {
     if (!documentPath || draft.path !== documentPath || draft.text === null) return;
+    ownWriteRef.current = draft.text;
     await reader.saveDocument(documentPath, draft.text);
   }, [documentPath, draft, reader]);
 
@@ -155,7 +158,7 @@ const ReaderTabInner = forwardRef<ReaderTabHandle, ReaderTabProps>(function Read
   useEffect(() => {
     if (prevContentRef.current === content) return;
     prevContentRef.current = content;
-    if (!dirty || !documentPath) return;
+    if (!dirty || !documentPath || content === ownWriteRef.current) return;
     dismissDiskChangeRef.current = showDiskChange(pathFileName(documentPath), () =>
       store.actions.draftDiscarded(),
     );

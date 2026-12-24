@@ -23,7 +23,7 @@ export type ReaderSessionCallbacks = {
   onStatusChanged?: (status: NoteStatus | undefined) => void;
   onNoteDeleted?: () => void;
   onNotesSaved?: () => void;
-  onDocumentSaved?: () => void;
+  onDocumentSaved?: (content: string) => void;
   onSuggestionStatusChanged?: (suggestion: Suggestion) => void;
 };
 
@@ -174,9 +174,9 @@ export function useReaderSession(
   const saveDocumentMutation = useMutation({
     mutationFn: (input: SaveDocumentMutationInput) =>
       readerApi.saveDocument(input.path, input.content),
-    onSuccess: () => {
+    onSuccess: (_result, { content }) => {
       void queryClient.invalidateQueries({ queryKey: ["session", tabId] });
-      callbacks.onDocumentSaved?.();
+      callbacks.onDocumentSaved?.(content);
     },
     onError: (error) => {
       showError("Save document", error);

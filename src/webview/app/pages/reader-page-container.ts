@@ -29,7 +29,7 @@ export const readerPageContainer = defineContainer("reader-page", {
     draftEdited: on<{ path: string; text: string; savedContent: string }>(
       (_s, { path, text, savedContent }) => ({ draft: editDraft(path, text, savedContent) }),
     ),
-    draftMarkedSaved: on<void>((s) => ({ draft: draftSaved(s.draft) })),
+    draftMarkedSaved: on<string>((s, savedText) => ({ draft: draftSaved(s.draft, savedText) })),
     draftDiscarded: on<void>((s) => ({ draft: discardDraft(s.draft) })),
   }),
 });
