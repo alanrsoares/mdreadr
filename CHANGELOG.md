@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.23.0](https://github.com/alanrsoares/mdreadr/compare/v0.22.0...v0.23.0) (2026-12-24)
+
+
+### Features
+
+* **ui:** faster reader, new look, new tooling ([#99](https://github.com/alanrsoares/mdreadr/issues/99)) ([9f61f18](https://github.com/alanrsoares/mdreadr/commit/9f61f1872af749444be0e8cf54b54653ced765a7))
+
 ## [0.22.0](https://github.com/alanrsoares/mdreadr/compare/v0.21.5...v0.22.0) (2026-11-15)
 
 
