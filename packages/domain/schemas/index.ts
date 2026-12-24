@@ -102,6 +102,20 @@ export const OpenExternalBodySchema = z.object({
   url: z.string().min(1),
 });
 
+export const RevealBodySchema = z.object({
+  path: z.string().min(1),
+});
+
+/** What the window's shell needs to know about the Documents it holds. */
+export const ShellStateSchema = z.object({
+  /** The Document in front, by name, or `null` with nothing open. */
+  document: z.string().nullable(),
+  /** The Documents with a Draft that is not saved, by name. */
+  unsaved: z.array(z.string()),
+});
+
+export type ShellState = z.infer<typeof ShellStateSchema>;
+
 export const PickFileBodySchema = z.object({
   mode: z.enum(["open", "save"]),
   defaultPath: z.string().optional(),

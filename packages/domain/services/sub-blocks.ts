@@ -79,6 +79,19 @@ export const subBlockKindForAnchor = (anchor: BlockAnchor): SubBlockTarget["kind
 /** A list item's opening line: bullet or ordered marker, any indentation. */
 const LIST_MARKER = /^(\s*)(?:[-*+]|\d{1,9}[.)])(?:\s|$)/;
 
+/** A task's opening: its marker and its box, in three parts around the tick. */
+const TASK_ITEM = /^(\s*(?:[-*+]|\d{1,9}[.)])\s+\[)([ xX])(\](?:\s|$))/;
+
+/** The task with its box ticked or cleared, or `undefined` when the item is not a task. */
+export const toggleTask = (itemSource: string): string | undefined =>
+  TASK_ITEM.test(itemSource)
+    ? itemSource.replace(
+        TASK_ITEM,
+        (_match, before: string, tick: string, after: string) =>
+          `${before}${tick === " " ? "x" : " "}${after}`,
+      )
+    : undefined;
+
 /** A fenced code block's opening or closing line, at any indentation. */
 const FENCE = /^\s*(`{3,}|~{3,})/;
 

@@ -1,7 +1,7 @@
 import { homedir } from "node:os";
 import { resolve } from "node:path";
 import type { Author, DocumentRef, Note, Suggestion } from "../domain/index.ts";
-import { nowIso, removeNote } from "../domain/index.ts";
+import { nowIso, removeNote, tabAfterClosing } from "../domain/index.ts";
 
 export type SessionSnapshot = {
   document: DocumentRef | null;
@@ -152,12 +152,10 @@ export class SessionStore {
     if (this.tabs.has(id)) this.activeId = id;
   }
 
-  /** Closes a tab, falling back to another open tab (or the no-document bucket) if it was active. */
+  /** Closes a tab, falling back to its neighbour (or the no-document bucket) if it was active. */
   closeTab(id: string): void {
+    if (this.activeId === id) this.activeId = tabAfterClosing([...this.tabs.keys()], id);
     this.tabs.delete(id);
-    if (this.activeId !== id) return;
-    const next = this.tabs.keys().next();
-    this.activeId = next.done ? null : next.value;
   }
 
   listTabs(): TabSummary[] {
