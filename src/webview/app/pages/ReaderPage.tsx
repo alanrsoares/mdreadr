@@ -54,7 +54,15 @@ function ReaderPageContent() {
 
   const tabs = useDocumentTabs(readerApi, {
     onNotesLoaded: () => setLiveMessage("Notes loaded"),
-    onSaved: (savedId) => {
+    onSaved: (savedId, written, current) => {
+      // Text typed during the write is in that Tab alone, so the Tab stays, and
+      // is unsaved for as long as it differs from what was written.
+      if (current !== written) {
+        setUnsavedDrops((drops) =>
+          drops.map((drop) => (drop.id === savedId ? { ...drop, content: written } : drop)),
+        );
+        return;
+      }
       setUnsavedDrops((drops) => drops.filter(({ id }) => id !== savedId));
       setFrontDropId((front) => (front === savedId ? null : front));
     },

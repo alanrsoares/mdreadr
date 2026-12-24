@@ -214,13 +214,17 @@ export function useReaderSession(
   };
 }
 
+/** Opening, closing and activating reach the server in the order the reader did
+ *  them: a Document reopened right after its close must not be closed by it. */
+const TAB_SCOPE = "reader-tabs";
+
 type SaveDroppedMutationInput = { tabId: string; input: SaveDroppedDocumentInput };
 
 export type DocumentTabsCallbacks = {
   onOpened?: (path: string) => void;
   onNotesLoaded?: () => void;
-  /** The unsaved Tab whose whole text now has a file. */
-  onSaved?: (tabId: string) => void;
+  /** An unsaved Tab got a file: what was written, and what the Tab holds by now. */
+  onSaved?: (tabId: string, written: string, current: string) => void;
 };
 
 export type DocumentTabs = {
@@ -331,7 +335,7 @@ export function useDocumentTabs(
   const activateTabMutation = useMutation({
     // The SessionStore has one active tab. Serializing activations keeps the
     // client and server ordered when a user clicks several tabs quickly.
-    scope: { id: "reader-tab-activation" },
+    scope: { id: TAB_SCOPE },
     mutationFn: (id: string) => readerApi.activateTab(id),
     onMutate: async () => {
       await queryClient.cancelQueries({ queryKey: ["tabs"] });
@@ -355,6 +359,7 @@ export function useDocumentTabs(
   });
 
   const closeTabMutation = useMutation({
+    scope: { id: TAB_SCOPE },
     mutationFn: (id: string) => readerApi.closeTab(id),
     onMutate: async (id) => {
       await queryClient.cancelQueries({ queryKey: ["tabs"] });
@@ -393,6 +398,7 @@ export function useDocumentTabs(
   });
 
   const openDocumentMutation = useMutation({
+    scope: { id: TAB_SCOPE },
     mutationFn: (path: string) => readerApi.openDocument(path),
     onSuccess: (result, path) => {
       // The open response already carries the new tab list and the opened tab's
@@ -443,8 +449,7 @@ export function useDocumentTabs(
       invalidateAfterTabChange();
       invalidateRecents();
       showSuccess("Document saved");
-      // Text typed during the write is in that Tab alone, so the Tab stays.
-      if (input.readContent() === outcome.content) callbacks.onSaved?.(tabId);
+      callbacks.onSaved?.(tabId, outcome.content, input.readContent());
     },
     onError: (error) => {
       showError("Save dropped file", error);
