@@ -191,6 +191,16 @@ export async function downloadUpdate(): Promise<void> {
   }
 }
 
+/** All of it in `message`: macOS does not show `detail`. */
+async function showUpdateFailure(reason: string): Promise<void> {
+  await Utils.showMessageBox({
+    type: "error",
+    title: "Update failed",
+    message: `${APP_NAME} could not install the update.\n\n${reason}`,
+  });
+}
+
+/** Reports its own failure to the reader before it throws. */
 export async function applyUpdate(): Promise<void> {
   // Applying restarts the app. Asked here, a yes goes on to the update; asked
   // at the quit it causes, a yes could only quit.
@@ -203,12 +213,7 @@ export async function applyUpdate(): Promise<void> {
     const errorMsg = e instanceof Error ? e.message : String(e);
     void appendUpdateLog({ status: "apply-failed", error: errorMsg });
     updateState({ status: "error", error: errorMsg });
-    await Utils.showMessageBox({
-      type: "error",
-      title: "Update failed",
-      message: `${APP_NAME} could not install the update.`,
-      detail: errorMsg,
-    });
+    await showUpdateFailure(errorMsg);
     throw e;
   }
 }
@@ -221,8 +226,7 @@ export async function checkForUpdatesCommand(): Promise<void> {
     const { response } = await Utils.showMessageBox({
       type: "question",
       title: `Update ${APP_NAME}`,
-      message: `${APP_NAME} ${result.latestVersion} is available.`,
-      detail: "Downloading takes a moment. The app restarts once the update is applied.",
+      message: `${APP_NAME} ${result.latestVersion} is available. Downloading takes a moment. The app restarts once the update is applied.`,
       buttons: ["Download and Install", "Later"],
       defaultId: 0,
       cancelId: 1,
@@ -230,15 +234,12 @@ export async function checkForUpdatesCommand(): Promise<void> {
     if (response === 0) {
       try {
         await downloadUpdate();
-        await applyUpdate();
       } catch (e) {
-        await Utils.showMessageBox({
-          type: "error",
-          title: "Update failed",
-          message: `${APP_NAME} could not install the update.`,
-          detail: e instanceof Error ? e.message : String(e),
-        });
+        await showUpdateFailure(e instanceof Error ? e.message : String(e));
+        return;
       }
+      // It has already told the reader about a failure of its own.
+      await applyUpdate().catch(() => {});
     }
     return;
   }
@@ -249,8 +250,7 @@ export async function checkForUpdatesCommand(): Promise<void> {
     message:
       result.status === "up-to-date"
         ? `${APP_NAME} is up to date.`
-        : "Could not check for updates.",
-    detail: result.status === "error" ? result.error || "" : "",
+        : ["Could not check for updates.", result.error].filter(Boolean).join("\n\n"),
   });
 }
 
