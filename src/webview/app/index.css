@@ -4,7 +4,9 @@ body,
   height: 100%;
   margin: 0;
   overscroll-behavior: none;
-  background: var(--reader-paper-bg);
+  /* The theme defines the paper once React has mounted. The window is up before
+     that, so the first frame needs the same colour from here. */
+  background: var(--reader-paper-bg, light-dark(#faf8f5, #1c1a18));
 }
 
 /* The window bar is the title bar on a Mac: the traffic lights sit in it. */
@@ -186,6 +188,111 @@ body,
 
 .reader-empty-enter {
   animation: reader-enter var(--duration-medium) var(--ease-standard) both;
+}
+
+/* The page with nothing open. The book is the app icon's, lifted off its tile:
+   the box is the book's own bounds, and the artwork hangs out of it. */
+.reader-welcome h1 {
+  font-family: var(--reader-prose-family);
+  font-size: 2.5rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+
+.reader-welcome-book {
+  position: relative;
+  width: 15rem;
+  aspect-ratio: 612 / 476;
+  margin-block-end: 0.5rem;
+  pointer-events: none;
+}
+
+.reader-welcome-book > svg {
+  position: absolute;
+  width: calc(100% * 1024 / 612);
+  max-width: none;
+  height: auto;
+  left: calc(-100% * 206 / 612);
+  top: calc(-100% * 320 / 476);
+}
+
+.reader-welcome-book #tile-shape {
+  display: none;
+}
+
+/* Launch: the cover turns, the lines are inked in reading order, and one of them
+   is marked. Nothing waits for it, and at rest it is the plain artwork. */
+@media (prefers-reduced-motion: no-preference) {
+  .reader-welcome-book[data-opening] {
+    --open-delay: 200ms;
+    --open-duration: 800ms;
+    --ink-start: 900ms;
+
+    & #book {
+      animation: reader-book-centre var(--open-duration) cubic-bezier(0.5, 0, 0.2, 1)
+        var(--open-delay) backwards;
+    }
+
+    & #leaf {
+      transform-origin: 512px 0;
+      animation: reader-book-leaf var(--open-duration) var(--open-delay) backwards;
+    }
+
+    & #leaf-page {
+      animation: reader-book-page var(--open-duration) step-end var(--open-delay) backwards;
+    }
+
+    & #detail path {
+      stroke-dasharray: 1;
+      animation: reader-book-ink 260ms ease-out calc(var(--ink-start) + var(--i) * 55ms) backwards;
+    }
+
+    & #detail #mark {
+      animation-duration: 420ms;
+    }
+  }
+}
+
+/* A closed book is its right half alone, so it starts half a book to the left. */
+@keyframes reader-book-centre {
+  from {
+    transform: translateX(-153px);
+  }
+}
+
+@keyframes reader-book-leaf {
+  from {
+    transform: scaleX(-1);
+    animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.6);
+  }
+
+  45% {
+    transform: scaleX(0);
+    animation-timing-function: cubic-bezier(0.1, 0.5, 0.2, 1);
+  }
+}
+
+/* The page is the inside of the cover: not there until the cover is edge on. */
+@keyframes reader-book-page {
+  from {
+    opacity: 0;
+  }
+
+  45% {
+    opacity: 1;
+  }
+}
+
+@keyframes reader-book-ink {
+  from {
+    opacity: 0;
+    stroke-dashoffset: 1;
+  }
+
+  1% {
+    opacity: 1;
+  }
 }
 
 .reader-reveal {
