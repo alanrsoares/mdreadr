@@ -208,6 +208,12 @@ export async function applyUpdate(): Promise<void> {
   try {
     resignBundleIfNeeded();
     await Updater.applyUpdate();
+    // Settled, so the quit has been asked for or never will be: a yes that is
+    // still unspent would let the next quit take the Drafts without a question.
+    quitGuard.forget();
+    // It resolves for a failure too, and only leaves the reason here.
+    const { error } = Updater.updateInfo();
+    if (error) throw new Error(error);
   } catch (e) {
     quitGuard.forget();
     const errorMsg = e instanceof Error ? e.message : String(e);
