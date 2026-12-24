@@ -12,10 +12,19 @@ type WelcomeProps = { isOpening: boolean; onOpen: () => void };
  *  restore is when the last one closes. After that it is already open. */
 let hasOpened = false;
 
+const reducedMotionQuery = () => window.matchMedia("(prefers-reduced-motion: reduce)");
+
 export const Welcome = ({ isOpening, onOpen }: WelcomeProps) => {
-  const [isOpeningBook] = useState(() => !hasOpened);
+  const [isOpeningBook, setIsOpeningBook] = useState(
+    () => !hasOpened && !reducedMotionQuery().matches,
+  );
   useEffect(() => {
     hasOpened = true;
+    // Left set, the stylesheet would open the book again once motion is allowed.
+    const query = reducedMotionQuery();
+    const handleChange = () => setIsOpeningBook(false);
+    query.addEventListener("change", handleChange);
+    return () => query.removeEventListener("change", handleChange);
   }, []);
 
   return (
