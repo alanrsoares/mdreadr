@@ -3,7 +3,15 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
     <title>mdreadr</title>
+    <script>
+      // The theme arrives with React. A reader who chose the other appearance
+      // than the desktop's would see a flash of the wrong one until then.
+      // The key is STORAGE_KEY in color-scheme-container.ts.
+      const scheme = /dark|light/.exec(localStorage.getItem("mdreadr-color-scheme") ?? "");
+      if (scheme) document.documentElement.dataset.theme = scheme[0];
+    </script>
   </head>
   <body>
     <div id="root"></div>

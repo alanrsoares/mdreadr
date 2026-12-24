@@ -221,10 +221,13 @@ export type DocumentTabsCallbacks = {
 
 export type DocumentTabs = {
   tabs: TabSummary[];
+  /** The open Tabs are not known yet, which is not the same as there being none. */
+  isLoadingTabs: boolean;
   activeId: string | null;
   activeDocument: DocumentRef | null;
   homeDirectory: string | undefined;
-  recents: string[];
+  /** `undefined` until they are known. */
+  recents: string[] | undefined;
   forgetRecent: (path: string) => void;
   activateTab: (id: string) => void;
   closeTab: (id: string) => void;
@@ -444,10 +447,11 @@ export function useDocumentTabs(
 
   return {
     tabs: tabsQuery.data?.tabs ?? [],
+    isLoadingTabs: tabsQuery.isPending,
     activeId,
     activeDocument: activeSessionQuery.data?.document ?? null,
     homeDirectory: activeSessionQuery.data?.homeDirectory,
-    recents: recentsQuery.data ?? [],
+    recents: recentsQuery.isPending ? undefined : (recentsQuery.data ?? []),
     forgetRecent: (path: string) => {
       forgetRecentMutation.mutate(path);
     },

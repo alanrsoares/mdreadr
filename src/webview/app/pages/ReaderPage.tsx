@@ -1,18 +1,14 @@
 import { AlertDialog } from "@astryxdesign/core/AlertDialog";
 import { AppShell } from "@astryxdesign/core/AppShell";
-import { Button } from "@astryxdesign/core/Button";
-import { EmptyState } from "@astryxdesign/core/EmptyState";
 import { useResizable } from "@astryxdesign/core/Resizable";
 import { VisuallyHidden } from "@astryxdesign/core/VisuallyHidden";
-import { VStack } from "@astryxdesign/core/VStack";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { registerAppCommand } from "../appCommands.ts";
-import { AppLogo } from "../components/AppLogo.tsx";
 import { McpSettingsDialog } from "../components/McpSettingsDialog.tsx";
 import { formatDisplayPath, pathFileName } from "../components/path-display.ts";
-import { ReaderDropHint } from "../components/ReaderDropHint.tsx";
 import { RecentsSidebar } from "../components/RecentsSidebar.tsx";
 import { RecentsSidebarProvider, useRecentsSidebar } from "../components/RecentsSidebarContext.tsx";
+import { Welcome } from "../components/Welcome.tsx";
 import { WindowBar } from "../components/WindowBar.tsx";
 import { beginReaderTiming } from "../performance.ts";
 import { createTreatyReaderApi } from "../session/reader-api.ts";
@@ -311,23 +307,7 @@ function ReaderPageContent() {
       </VisuallyHidden>
 
       {isEmpty ? (
-        <EmptyState
-          className="reader-empty-enter h-full justify-center"
-          icon={<AppLogo size={112} />}
-          title="No document open"
-          actions={
-            <VStack gap={3} hAlign="center">
-              <Button
-                label="Open…"
-                variant="primary"
-                isLoading={tabs.isOpening}
-                onClick={tabs.pick}
-              />
-
-              <ReaderDropHint />
-            </VStack>
-          }
-        />
+        !tabs.isLoadingTabs && <Welcome isOpening={tabs.isOpening} onOpen={tabs.pick} />
       ) : (
         <PaperStack $hasCorner={!isSidebarHidden}>
           {tabs.tabs.map((tab) => (

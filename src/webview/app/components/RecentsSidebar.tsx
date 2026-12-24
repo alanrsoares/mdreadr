@@ -70,8 +70,12 @@ function RecentSideNavItem({
   );
 }
 
+/** One identity, so the memos below hold while the list loads. */
+const NO_PATHS: string[] = [];
+
 type RecentsSidebarProps = {
-  paths: string[];
+  /** `undefined` while they load: an empty list would be a false claim. */
+  paths: string[] | undefined;
   selectedPath?: string;
   /** Recent currently being opened, if any — gets the pending affordance. */
   openingPath?: string | null;
@@ -81,13 +85,14 @@ type RecentsSidebarProps = {
 };
 
 export function RecentsSidebar({
-  paths,
+  paths: knownPaths,
   selectedPath,
   openingPath = null,
   homeDirectory,
   onOpen,
   onForget,
 }: RecentsSidebarProps) {
+  const paths = knownPaths ?? NO_PATHS;
   const menuLabels = useMemo(() => formatRecentMenuLabels(paths), [paths]);
   const displayPaths = useMemo(
     () => new Map(paths.map((path) => [path, formatDisplayPath(path, homeDirectory)])),
@@ -109,7 +114,7 @@ export function RecentsSidebar({
       }
     >
       <SideNavSection title="Recents">
-        {paths.length === 0 ? (
+        {knownPaths?.length === 0 ? (
           <SideNavItem label="No recent files" icon={DocumentIcon} isDisabled />
         ) : (
           paths.map((path) => {
