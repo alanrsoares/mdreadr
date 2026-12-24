@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.25.0](https://github.com/alanrsoares/mdreadr/compare/v0.24.0...v0.25.0) (2026-12-24)
+
+
+### Features
+
+* **webview:** open the book on the welcome page ([#104](https://github.com/alanrsoares/mdreadr/issues/104)) ([d49bffb](https://github.com/alanrsoares/mdreadr/commit/d49bffb931ea69eb29c978d64e33aa37c814e529))
+
 ## [0.24.0](https://github.com/alanrsoares/mdreadr/compare/v0.23.0...v0.24.0) (2026-12-24)
 
 
