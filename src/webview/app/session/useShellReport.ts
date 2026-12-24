@@ -1,32 +1,40 @@
 import { type ShellState, ShellStateSchema } from "@mdreadr/domain";
 import { APP_NAME } from "@mdreadr/shared/constants";
-import { useEffect } from "react";
+import { useEffect, useMemo } from "react";
 import type { ReaderApi } from "./reader-api.ts";
 
 const RETRY_MS = 2000;
 
 /**
- * Sends the state until it arrives: a quit is answered from the last report, so
- * a lost one would let a Draft go without a question. Returns what stops it.
+ * Sends the newest state, one report at a time and until it arrives. A quit is
+ * answered from the last report the main process heard, so a lost one, or an
+ * older one that came in late, would let a Draft go without a question.
  */
-export function reportUntilHeard(
+export function createShellReporter(
   api: Pick<ReaderApi, "reportShell" | "log">,
-  state: ShellState,
-): () => void {
-  let isStopped = false;
-  let timer: ReturnType<typeof setTimeout> | undefined;
+): (state: ShellState) => void {
+  let next: ShellState | null = null;
+  let isSending = false;
 
-  const send = () => {
-    api.reportShell(state).catch((error: unknown) => {
-      api.log(`Could not report the window's state: ${String(error)}`);
-      if (!isStopped) timer = setTimeout(send, RETRY_MS);
-    });
+  const send = async () => {
+    if (isSending) return;
+    isSending = true;
+    while (next) {
+      const state = next;
+      try {
+        await api.reportShell(state);
+        if (next === state) next = null;
+      } catch (error) {
+        api.log(`Could not report the window's state: ${String(error)}`);
+        await new Promise((resolve) => setTimeout(resolve, RETRY_MS));
+      }
+    }
+    isSending = false;
   };
-  send();
 
-  return () => {
-    isStopped = true;
-    clearTimeout(timer);
+  return (state) => {
+    next = state;
+    void send();
   };
 }
 
@@ -40,12 +48,13 @@ export function useShellReport(
   document: string | null,
   unsaved: readonly string[],
 ): void {
+  const report = useMemo(() => createShellReporter(api), [api]);
   // A string, so an equal list on the next render is not a new report.
-  const report = JSON.stringify({ document, unsaved });
+  const reported = JSON.stringify({ document, unsaved });
 
   useEffect(() => {
-    const state = ShellStateSchema.parse(JSON.parse(report));
+    const state = ShellStateSchema.parse(JSON.parse(reported));
     window.document.title = state.document ?? APP_NAME;
-    return reportUntilHeard(api, state);
-  }, [api, report]);
+    report(state);
+  }, [report, reported]);
 }
