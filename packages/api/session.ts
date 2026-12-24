@@ -1,7 +1,18 @@
+import { realpathSync } from "node:fs";
 import { homedir } from "node:os";
-import { resolve } from "node:path";
+import { basename, dirname, join, resolve } from "node:path";
 import type { Author, DocumentRef, Note, Suggestion } from "../domain/index.ts";
 import { nowIso, removeNote, tabAfterClosing } from "../domain/index.ts";
+
+/** The real folder of a file, or `null` if there is none. */
+function folderOnDisk(path: string): string | null {
+  try {
+    // Not `realpathSync` itself: that one drops each `..` before it looks.
+    return realpathSync.native(dirname(path));
+  } catch {
+    return null;
+  }
+}
 
 export type SessionSnapshot = {
   document: DocumentRef | null;
@@ -82,7 +93,12 @@ export class SessionStore {
   private waiters: Waiter[] = [];
 
   static normalizeDocumentId(path: string): string {
-    return resolve(path);
+    const plain = resolve(path);
+    if (!path.split("/").includes("..")) return plain;
+    // `..` after a symlink leaves the folder the link points to. Only the disk
+    // knows which that is, and `resolve` can name a file somewhere else.
+    const folder = folderOnDisk(path);
+    return folder === null || folder === folderOnDisk(plain) ? plain : join(folder, basename(path));
   }
 
   private activeEntry(): DocumentEntry | undefined {

@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import type { FSWatcher } from "node:fs";
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, realpath, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
 import { errAsync, isErr, isOk } from "@onrails/result";
@@ -65,6 +65,20 @@ describe("createDocumentSession", () => {
 
     expect(store.snapshot().document?.path).toBe(docPath);
     expect(isOk(recents) && recents.value[0]).toBe(docPath);
+  });
+
+  test("open() follows a symlink before the `..` after it, as the disk does", async () => {
+    await mkdir(join(dir, "else/child"), { recursive: true });
+    await symlink(join(dir, "else/child"), join(dir, "link"));
+    await writeFile(join(dir, "else/doc.md"), "# Meant");
+    await writeFile(join(dir, "doc.md"), "# Not meant");
+    const store = new SessionStore();
+    const session = createDocumentSession({ store, watch: createFakeWatch().watch });
+
+    await session.open(`${dir}/link/../doc.md`);
+
+    expect(store.snapshot().documentContent).toBe("# Meant");
+    expect(store.snapshot().document?.path).toBe(await realpath(join(dir, "else/doc.md")));
   });
 
   test("open() on a missing file returns an error and touches neither store nor watcher", async () => {
