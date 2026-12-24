@@ -8,7 +8,8 @@ import { ReaderDropHint } from "./ReaderDropHint.tsx";
 
 type WelcomeProps = { isOpening: boolean; onOpen: () => void };
 
-/** The book opens once per launch. Closing the last Tab later is not an event. */
+/** The book opens the first time this page shows in a launch, which with Tabs to
+ *  restore is when the last one closes. After that it is already open. */
 let hasOpened = false;
 
 export const Welcome = ({ isOpening, onOpen }: WelcomeProps) => {

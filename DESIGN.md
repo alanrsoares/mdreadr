@@ -21,7 +21,7 @@ copy of the values.
 - **A control appears when it can do something.** No notes: no filter, search or save. Nothing open: no `+` beside the page's own Open button.
 - **One icon family**, drawn for this app in `src/webview/app/icons.tsx`: 16-unit grid, 1.25 stroke, round caps, open shapes. A new glyph is drawn there to the same rules; do not import an icon package. Files in lists wear the family's page if they are markdown and a coloured badge if they are anything else.
 - **The interface uses the system font.** Only the Document has a typeface of its own, and the app's name on the welcome page, which stands where a Document's title would.
-- **Launch is never a wait.** There is no splash screen: with Documents to restore, the first thing drawn is the Document. With none, the welcome page (`Welcome.tsx`) opens the icon's book once per launch, inks its lines in reading order and marks one, while the Open button already works. Reduced motion gets the finished picture.
+- **Launch is never a wait.** There is no splash screen: with Documents to restore, the first thing drawn is the Document. The welcome page (`Welcome.tsx`) opens the icon's book the first time it shows in a launch, inks its lines in reading order and marks one, while the Open button already works. Reduced motion gets the finished picture.
 - **Do not claim what is not known yet.** Tabs and recents that are still loading draw nothing; "No recent files" is a statement, not a placeholder.
 - On macOS, controls keep the arrow cursor; the hand belongs to links.
 
