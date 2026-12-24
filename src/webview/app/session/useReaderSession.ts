@@ -1,7 +1,8 @@
 import type { CreateNoteRequest, DocumentRef, Note, NoteStatus, Suggestion } from "@mdreadr/domain";
+import { tabAfterClosing } from "@mdreadr/domain";
 import { type UseQueryResult, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect } from "react";
-import { useMutationToast } from "../hooks/useMutationToast.ts";
+import { useMutationToast } from "../hooks/useMutationToast.tsx";
 import type { ReaderApi, SessionSnapshot, TabSummary, TabsResult } from "./reader-api.ts";
 import {
   loadNotesFlow,
@@ -22,7 +23,7 @@ export type ReaderSessionCallbacks = {
   onStatusChanged?: (status: NoteStatus | undefined) => void;
   onNoteDeleted?: () => void;
   onNotesSaved?: () => void;
-  onDocumentSaved?: () => void;
+  onDocumentSaved?: (content: string) => void;
   onSuggestionStatusChanged?: (suggestion: Suggestion) => void;
 };
 
@@ -99,8 +100,8 @@ export function useReaderSession(
   const createNoteMutation = useMutation({
     mutationFn: (input: CreateNoteRequest) => readerApi.createNote(input),
     onSuccess: () => {
+      // No toast: the note is already in the column the reader wrote it in.
       invalidateNotes();
-      showSuccess("Note added");
       callbacks.onNoteCreated?.();
     },
     onError: (error) => {
@@ -173,9 +174,9 @@ export function useReaderSession(
   const saveDocumentMutation = useMutation({
     mutationFn: (input: SaveDocumentMutationInput) =>
       readerApi.saveDocument(input.path, input.content),
-    onSuccess: () => {
+    onSuccess: (_result, { content }) => {
       void queryClient.invalidateQueries({ queryKey: ["session", tabId] });
-      callbacks.onDocumentSaved?.();
+      callbacks.onDocumentSaved?.(content);
     },
     onError: (error) => {
       showError("Save document", error);
@@ -213,10 +214,17 @@ export function useReaderSession(
   };
 }
 
+/** Opening, closing and activating reach the server in the order the reader did
+ *  them: a Document reopened right after its close must not be closed by it. */
+const TAB_SCOPE = "reader-tabs";
+
+type SaveDroppedMutationInput = { tabId: string; input: SaveDroppedDocumentInput };
+
 export type DocumentTabsCallbacks = {
   onOpened?: (path: string) => void;
   onNotesLoaded?: () => void;
-  onSaved?: () => void;
+  /** An unsaved Tab got a file: what was written, and what the Tab holds by now. */
+  onSaved?: (tabId: string, written: string, current: string) => void;
 };
 
 export type DocumentTabs = {
@@ -229,11 +237,13 @@ export type DocumentTabs = {
   /** `undefined` until they are known. */
   recents: string[] | undefined;
   forgetRecent: (path: string) => void;
+  /** Shows the file in the platform's file manager. */
+  reveal: (path: string) => void;
   activateTab: (id: string) => void;
   closeTab: (id: string) => void;
   open: (path: string) => void;
   pick: () => void;
-  saveDropped: (input: SaveDroppedDocumentInput) => void;
+  saveDropped: (tabId: string, input: SaveDroppedDocumentInput) => void;
   load: () => Promise<void>;
   refresh: () => void;
   isOpening: boolean;
@@ -303,6 +313,13 @@ export function useDocumentTabs(
     },
   });
 
+  const revealMutation = useMutation({
+    mutationFn: (path: string) => readerApi.revealFile(path),
+    onError: (error) => {
+      showError("Show file", error);
+    },
+  });
+
   const invalidateAfterTabChange = useCallback(() => {
     invalidateTabs();
     invalidateSession();
@@ -318,7 +335,7 @@ export function useDocumentTabs(
   const activateTabMutation = useMutation({
     // The SessionStore has one active tab. Serializing activations keeps the
     // client and server ordered when a user clicks several tabs quickly.
-    scope: { id: "reader-tab-activation" },
+    scope: { id: TAB_SCOPE },
     mutationFn: (id: string) => readerApi.activateTab(id),
     onMutate: async () => {
       await queryClient.cancelQueries({ queryKey: ["tabs"] });
@@ -342,17 +359,23 @@ export function useDocumentTabs(
   });
 
   const closeTabMutation = useMutation({
+    scope: { id: TAB_SCOPE },
     mutationFn: (id: string) => readerApi.closeTab(id),
     onMutate: async (id) => {
       await queryClient.cancelQueries({ queryKey: ["tabs"] });
       const previousTabs = queryClient.getQueryData<TabsResult>(["tabs"]);
       if (previousTabs) {
-        const tabs = previousTabs.tabs.filter((tab) => tab.id !== id);
         queryClient.setQueryData<TabsResult>(["tabs"], {
-          tabs,
-          // Mirrors the server's fallback: closing the active tab hands focus to
-          // the first tab still open (SessionStore.closeTab).
-          activeId: previousTabs.activeId === id ? (tabs[0]?.id ?? null) : previousTabs.activeId,
+          tabs: previousTabs.tabs.filter((tab) => tab.id !== id),
+          // Asks what the server asks (SessionStore.closeTab), so its answer
+          // finds the same Tab in front.
+          activeId:
+            previousTabs.activeId === id
+              ? tabAfterClosing(
+                  previousTabs.tabs.map((tab) => tab.id),
+                  id,
+                )
+              : previousTabs.activeId,
         });
       }
       return { previousTabs };
@@ -375,6 +398,7 @@ export function useDocumentTabs(
   });
 
   const openDocumentMutation = useMutation({
+    scope: { id: TAB_SCOPE },
     mutationFn: (path: string) => readerApi.openDocument(path),
     onSuccess: (result, path) => {
       // The open response already carries the new tab list and the opened tab's
@@ -419,13 +443,13 @@ export function useDocumentTabs(
   });
 
   const saveDroppedDocumentMutation = useMutation({
-    mutationFn: (input: SaveDroppedDocumentInput) => saveDroppedDocumentFlow(readerApi, input),
-    onSuccess: (outcome) => {
+    mutationFn: ({ input }: SaveDroppedMutationInput) => saveDroppedDocumentFlow(readerApi, input),
+    onSuccess: (outcome, { tabId, input }) => {
       if (outcome.kind !== "saved") return;
       invalidateAfterTabChange();
       invalidateRecents();
       showSuccess("Document saved");
-      callbacks.onSaved?.();
+      callbacks.onSaved?.(tabId, outcome.content, input.readContent());
     },
     onError: (error) => {
       showError("Save dropped file", error);
@@ -455,6 +479,9 @@ export function useDocumentTabs(
     forgetRecent: (path: string) => {
       forgetRecentMutation.mutate(path);
     },
+    reveal: (path) => {
+      revealMutation.mutate(path);
+    },
     activateTab: (id) => {
       activateTabMutation.mutate(id);
     },
@@ -467,8 +494,8 @@ export function useDocumentTabs(
     pick: () => {
       pickDocumentMutation.mutate();
     },
-    saveDropped: (input) => {
-      saveDroppedDocumentMutation.mutate(input);
+    saveDropped: (tabId, input) => {
+      saveDroppedDocumentMutation.mutate({ tabId, input });
     },
     load: async () => {
       await loadNotesMutation.mutateAsync();

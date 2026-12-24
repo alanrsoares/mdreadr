@@ -28,8 +28,10 @@ import {
   OpenDocumentBodySchema,
   OpenExternalBodySchema,
   PickFileBodySchema,
+  RevealBodySchema,
   SaveDocumentBodySchema,
   SaveNotesBodySchema,
+  ShellStateSchema,
   TabBodySchema,
   UpdateNoteStatusBodySchema,
   UpdateSuggestionStatusBodySchema,
@@ -45,7 +47,7 @@ import {
   toDocumentHttpError,
   writeTextFile,
 } from "./documents.ts";
-import { openExternalUrl } from "./external.ts";
+import { openExternalUrl, revealFile } from "./external.ts";
 import {
   DEFAULT_WAIT_TIMEOUT_MS,
   getConnectedClients,
@@ -54,6 +56,7 @@ import {
 } from "./mcp/index.ts";
 import { forgetRecent, readRecents, toRecentsHttpError } from "./recents.ts";
 import { sessionStore } from "./session.ts";
+import { shellService } from "./shell.ts";
 import { updateService } from "./updates.ts";
 
 function domainError(error: NotesDomainError): { error: string; code: string } {
@@ -605,6 +608,47 @@ export const app = new Elysia()
     },
     { body: OpenExternalBodySchema },
   )
+  .post(
+    "/system/reveal",
+    async ({ body, request, set }) => {
+      if (!isWebviewRequest(request)) {
+        set.status = 401;
+        return unauthorized;
+      }
+
+      const result = await revealFile(body.path);
+      if (isErr(result)) {
+        set.status = match(result.error._tag)
+          .with("RevealNotFound", () => 404)
+          .with("RevealFailed", () => 500)
+          .exhaustive();
+        return {
+          error: match(result.error)
+            .with({ _tag: "RevealNotFound" }, ({ path }) => `${path} is no longer there.`)
+            .with({ _tag: "RevealFailed" }, ({ message }) => message)
+            .exhaustive(),
+          code: result.error._tag,
+        };
+      }
+
+      return { path: result.value };
+    },
+    { body: RevealBodySchema },
+  )
+  // Drafts live in the webview alone, so it reports what the window title and
+  // the question before quitting need to know.
+  .post(
+    "/system/shell",
+    ({ body, request, set }) => {
+      if (!isWebviewRequest(request)) {
+        set.status = 401;
+        return unauthorized;
+      }
+      shellService.stateChanged(body);
+      return { success: true };
+    },
+    { body: ShellStateSchema },
+  )
   .get("/mcp/connection", ({ request, set }) => {
     if (!isWebviewRequest(request)) {
       set.status = 401;
@@ -684,6 +728,7 @@ export type App = typeof app;
 
 export { documentSession } from "./document-session.ts";
 export { sessionStore } from "./session.ts";
+export { shellService } from "./shell.ts";
 export { updateService } from "./updates.ts";
 export { loadWindowFrame, saveWindowFrame, type WindowFrame } from "./window-state.ts";
 

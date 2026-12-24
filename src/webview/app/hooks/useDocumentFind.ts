@@ -17,10 +17,14 @@ export type DocumentFind = {
   /** Which match the reader is on, 1-based for display. `0` when there are none. */
   position: number;
   total: number;
+  /** Goes up each time Find is asked for, so an open bar can answer the second time. */
+  openCount: number;
   open: () => void;
   close: () => void;
   setQuery: (query: string) => void;
   step: (direction: 1 | -1) => void;
+  /** Steps, or opens the bar on the last term when it is closed. */
+  stepFromAnywhere: (direction: 1 | -1) => void;
 };
 
 export type UseDocumentFindInput = {
@@ -60,6 +64,7 @@ export function useDocumentFind({
   // which element holds it.
   const surfaceRef = mode === "write" ? writeRef : previewRef;
   const [isOpen, setIsOpen] = useState(false);
+  const [openCount, setOpenCount] = useState(0);
   const [query, setQueryState] = useState("");
   const [matches, setMatches] = useState<FindMatch[]>([]);
   const [index, setIndex] = useState(-1);
@@ -76,6 +81,7 @@ export function useDocumentFind({
 
   const open = useCallback(() => {
     setIsOpen(true);
+    setOpenCount((count) => count + 1);
   }, []);
 
   const setQuery = useCallback((next: string) => {
@@ -85,6 +91,11 @@ export function useDocumentFind({
   const step = useCallback((direction: 1 | -1) => {
     setIndex((current) => stepMatch(matchesRef.current.length, current, direction));
   }, []);
+
+  const stepFromAnywhere = useCallback(
+    (direction: 1 | -1) => (isOpen ? step(direction) : open()),
+    [isOpen, step, open],
+  );
 
   // Read by `step`, which must not be re-created on every keystroke: the find
   // bar binds it to Enter, and a new identity per render would reset that.
@@ -158,10 +169,12 @@ export function useDocumentFind({
     query,
     position: index < 0 ? 0 : index + 1,
     total: matches.length,
+    openCount,
     open,
     close,
     setQuery,
     step,
+    stepFromAnywhere,
   };
 }
 

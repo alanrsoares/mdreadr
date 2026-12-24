@@ -16,6 +16,7 @@ import {
   splitAroundSubBlock,
   subBlockKey,
   subBlockKindForAnchor,
+  toggleTask,
 } from "./sub-blocks.ts";
 
 /** The anchor the reader would pin on the document's only list or table. */
@@ -776,5 +777,21 @@ describe("confirmSubBlockTarget", () => {
         expect(confirmSubBlockTarget(table, target, asRendered(table, target))).toEqual(target);
       }
     });
+  });
+});
+
+describe("toggleTask", () => {
+  test.each([
+    ["- [ ] Draft", "- [x] Draft"],
+    ["- [x] Draft", "- [ ] Draft"],
+    ["* [X] Draft", "* [ ] Draft"],
+    ["  3. [ ] Draft", "  3. [x] Draft"],
+    ["- [ ] Draft [ ] again\n  - [ ] child", "- [x] Draft [ ] again\n  - [ ] child"],
+  ])("%p becomes %p", (source, toggled) => {
+    expect(toggleTask(source)).toBe(toggled);
+  });
+
+  test.each(["- Draft", "- [link](a.md)", "Draft [ ]", ""])("%p is not a task", (source) => {
+    expect(toggleTask(source)).toBeUndefined();
   });
 });

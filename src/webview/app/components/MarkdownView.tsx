@@ -3,9 +3,11 @@ import {
   type BlockAnchor,
   mapTailTarget,
   type Note,
+  resolveSubBlockRawMarkdown,
   type SubBlockTarget,
   splitAroundSubBlock,
   subBlockKey,
+  toggleTask,
 } from "@mdreadr/domain";
 import { match } from "@onrails/pattern";
 import { isErr } from "@onrails/result";
@@ -328,6 +330,19 @@ export const MarkdownView = memo(function MarkdownView({
       edit: {
         start: (anchor) => startEditing(anchor, null),
         startSub: startEditing,
+        toggleTask: (anchor, target) => {
+          const { content, openEdit, applyInlineEdit } = latest.current;
+          // Redrawing the list could take an open editor's text with it.
+          if (openEdit && isEditorDirtyRef.current) {
+            callAttentionToInlineEditor();
+            return false;
+          }
+          const item = resolveSubBlockRawMarkdown(content, anchor, target);
+          const toggled = item === undefined ? undefined : toggleTask(item);
+          if (toggled === undefined) return false;
+          setOpenEdit(null);
+          return !isErr(applyInlineEdit(anchor, toggled, target));
+        },
         apply: (anchor, newMarkdown, target) => {
           const applied = latest.current.applyInlineEdit(anchor, newMarkdown, target);
           if (!isErr(applied)) closeEditor("reader-block-edit-flash");

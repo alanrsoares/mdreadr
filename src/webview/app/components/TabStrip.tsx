@@ -1,6 +1,6 @@
 import { Icon } from "@astryxdesign/core/Icon";
 import tw from "@styled-cva/react";
-import type { KeyboardEvent, MouseEvent } from "react";
+import { type KeyboardEvent, type MouseEvent, useEffect, useRef } from "react";
 import { CloseIcon } from "../icons.tsx";
 import { FileGlyph } from "./FileGlyph.tsx";
 
@@ -70,9 +70,29 @@ const closeReveal = (isDirty: boolean, isActive: boolean) => {
   return isActive ? "active" : "idle";
 };
 
+/** Where a key moves to in a strip of `count` Tabs, or `undefined` for any other key. */
+const tabIndexForKey = (key: string, index: number, count: number): number | undefined => {
+  if (key === "ArrowRight") return (index + 1) % count;
+  if (key === "ArrowLeft") return (index - 1 + count) % count;
+  if (key === "Home") return 0;
+  if (key === "End") return count - 1;
+  return undefined;
+};
+
 export function TabStrip({ tabs, activeId, dirtyIds, onActivate, onRequestClose }: TabStripProps) {
+  const listRef = useRef<HTMLDivElement>(null);
+
+  // The strip scrolls once it is full, and nothing else says which Tab is open.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a Tab opened or closed moves the others.
+  useEffect(() => {
+    listRef.current
+      ?.querySelector('[aria-selected="true"]')
+      ?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }, [activeId, tabs.length]);
+
   return (
     <div
+      ref={listRef}
       role="tablist"
       aria-label="Open documents"
       className="flex min-w-0 [scrollbar-width:none] items-center gap-1 overflow-x-auto [&::-webkit-scrollbar]:hidden"
@@ -94,15 +114,16 @@ export function TabStrip({ tabs, activeId, dirtyIds, onActivate, onRequestClose 
               if (event.key === "Enter" || event.key === " ") {
                 event.preventDefault();
                 onActivate(tab.id);
-              } else if (event.key === "ArrowRight") {
-                event.preventDefault();
-                const next = tabs[(index + 1) % tabs.length];
-                if (next) onActivate(next.id);
-              } else if (event.key === "ArrowLeft") {
-                event.preventDefault();
-                const prev = tabs[(index - 1 + tabs.length) % tabs.length];
-                if (prev) onActivate(prev.id);
+                return;
               }
+              const nextIndex = tabIndexForKey(event.key, index, tabs.length);
+              const next = nextIndex === undefined ? undefined : tabs[nextIndex];
+              if (nextIndex === undefined || !next) return;
+              event.preventDefault();
+              onActivate(next.id);
+              // Focus goes along, or the next arrow would start from here again.
+              const element = listRef.current?.children[nextIndex];
+              if (element instanceof HTMLElement) element.focus();
             }}
           >
             <FileGlyph path={tab.label} />

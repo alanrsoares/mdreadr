@@ -85,6 +85,8 @@ export type ApplyInlineEdit = (
 export type InlineEditHandle = {
   start: (anchor: BlockAnchor) => void;
   startSub: (anchor: BlockAnchor, target: SubBlockTarget) => void;
+  /** Ticks or clears one task, with no editor. Whether it did. */
+  toggleTask: (anchor: BlockAnchor, target: SubBlockTarget) => boolean;
   apply: ApplyInlineEdit;
   cancel: () => void;
   dirtyChanged: (isDirty: boolean) => void;

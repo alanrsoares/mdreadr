@@ -6,6 +6,7 @@ import type {
   NoteStatus,
   PickFileInput,
   SaveNotesInput,
+  ShellState,
   Suggestion,
 } from "@mdreadr/domain";
 import { api } from "../treaty.ts";
@@ -65,6 +66,10 @@ export type ReaderApi = {
   checkForUpdates(): Promise<AppUpdateState>;
   downloadUpdate(): Promise<void>;
   applyUpdate(): Promise<void>;
+  /** Shows a file in the platform's file manager. */
+  revealFile(path: string): Promise<void>;
+  /** Tells the main process what the window holds: its title, and what quitting would lose. */
+  reportShell(state: ShellState): Promise<void>;
   log(message: string): void; // fire-and-forget diagnostics
 };
 
@@ -243,6 +248,12 @@ export const createTreatyReaderApi = (): ReaderApi => ({
   },
   async applyUpdate() {
     dataOrThrow(await api.updates.apply.post());
+  },
+  async revealFile(path) {
+    dataOrThrow(await api.system.reveal.post({ path }));
+  },
+  async reportShell(state) {
+    dataOrThrow(await api.system.shell.post(state));
   },
   log(message) {
     void api.log.post({ message }).catch(() => {});

@@ -22,7 +22,7 @@ import type {
 import { formatAuthorLabel } from "@mdreadr/domain";
 import { match } from "@onrails/pattern";
 import { useContainer, useStoreValues } from "@re-reduced/react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { type KeyboardEvent, useEffect, useMemo, useRef, useState } from "react";
 import {
   AgentIcon,
   CheckIcon,
@@ -33,6 +33,7 @@ import {
   TrashIcon,
 } from "../icons.tsx";
 import { anchorDisplayLabel } from "../markdown/anchors.ts";
+import { shortcutLabel } from "../platform.ts";
 import {
   buildReviewStream,
   countReviewStream,
@@ -78,6 +79,8 @@ type ReviewPanelProps = {
   isLoadingNotes?: boolean;
   isCreatingNote?: boolean;
   onCreateNote: (input: CreateNoteRequest) => Promise<void>;
+  /** Puts the composer away. What was written stays for the next block. */
+  onCancelNote: () => void;
   onAddReply: (noteId: string, body: string) => Promise<void>;
   onUpdateStatus: (noteId: string, status: NoteStatus) => Promise<void>;
   onDeleteNote: (noteId: string) => Promise<void>;
@@ -87,6 +90,21 @@ type ReviewPanelProps = {
   onLoadNotes: () => Promise<void>;
   onScrollToAnchor: (blockId: string) => void;
 };
+
+/** The keys of a box the reader writes in: one sends it, one leaves it. */
+const writingKeys =
+  (submit: (() => void) | undefined, leave: () => void) =>
+  (event: KeyboardEvent): void => {
+    if (event.nativeEvent.isComposing || event.repeat) return;
+    if (event.key === "Escape") {
+      event.preventDefault();
+      event.stopPropagation();
+      leave();
+    } else if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
+      event.preventDefault();
+      submit?.();
+    }
+  };
 
 /**
  * The review column: Notes and the Suggestions agents raise against them, in
@@ -102,6 +120,7 @@ export function ReviewPanel({
   isLoadingNotes = false,
   isCreatingNote = false,
   onCreateNote,
+  onCancelNote,
   onAddReply,
   onUpdateStatus,
   onDeleteNote,
@@ -176,6 +195,8 @@ export function ReviewPanel({
           {pendingAnchor ? (
             <div ref={composerRef}>
               <Composer
+                // Another block is another note: the caret goes back to the box.
+                key={pendingAnchor.blockId}
                 anchor={pendingAnchor}
                 draft={draft}
                 draftKind={draftKind}
@@ -183,6 +204,7 @@ export function ReviewPanel({
                 isCreating={isCreatingNote}
                 onDraftChange={store.actions.draftChanged}
                 onKindChange={store.actions.draftKindChanged}
+                onCancel={onCancelNote}
                 onSubmit={() => {
                   void onCreateNote({
                     anchor: pendingAnchor,
@@ -299,6 +321,7 @@ type ComposerProps = {
   isCreating: boolean;
   onDraftChange: (value: string) => void;
   onKindChange: (kind: NoteKind) => void;
+  onCancel: () => void;
   onSubmit: () => void;
 };
 
@@ -310,10 +333,14 @@ function Composer({
   isCreating,
   onDraftChange,
   onKindChange,
+  onCancel,
   onSubmit,
 }: ComposerProps) {
   return (
-    <ThreadCard className="reader-composer-attention">
+    <ThreadCard
+      className="reader-composer-attention"
+      onKeyDown={writingKeys(canSubmit && !isCreating ? onSubmit : undefined, onCancel)}
+    >
       <MutedText>
         New note on <strong>{anchorDisplayLabel(anchor)}</strong>
       </MutedText>
@@ -338,16 +365,18 @@ function Composer({
         placeholder="Start a thread…"
         rows={4}
       />
-      <div>
+      <ButtonRow>
         <Button
           label="Add note"
           variant="primary"
           size="sm"
+          tooltip={`Add note (${shortcutLabel("Enter")})`}
           isDisabled={!canSubmit}
           isLoading={isCreating}
           onClick={onSubmit}
         />
-      </div>
+        <Button label="Cancel" variant="ghost" size="sm" onClick={onCancel} />
+      </ButtonRow>
     </ThreadCard>
   );
 }
@@ -403,6 +432,21 @@ function ThreadItemCard({
   const { note } = item;
   const pending = pendingSuggestions(item);
   const [isConfirmingDelete, setIsConfirmingDelete] = useState(false);
+  const [isReplying, setIsReplying] = useState(false);
+  const replyRef = useRef<HTMLDivElement>(null);
+
+  const canReply = replyDraft.trim().length > 0;
+  const submitReply = () => {
+    setIsReplying(true);
+    void onAddReply(replyDraft.trim())
+      .then(onReplySubmitted)
+      .finally(() => setIsReplying(false));
+  };
+  const closeReply = () => {
+    onToggleReply();
+    // To the button that opens it again, once that is back.
+    requestAnimationFrame(() => replyRef.current?.querySelector("button")?.focus());
+  };
 
   return (
     <ThreadCard
@@ -468,33 +512,38 @@ function ThreadItemCard({
         }}
       />
 
-      {isReplyOpen ? (
-        <ReplyStack className="reader-reveal">
-          <TextArea
-            label="Reply"
-            isLabelHidden
-            value={replyDraft}
-            onChange={onReplyDraftChange}
-            placeholder="Reply…"
-            rows={3}
-          />
-          <div>
-            <Button
+      <div ref={replyRef}>
+        {isReplyOpen ? (
+          <ReplyStack
+            className="reader-reveal"
+            onKeyDown={writingKeys(canReply && !isReplying ? submitReply : undefined, closeReply)}
+          >
+            <TextArea
               label="Reply"
-              variant="secondary"
-              size="sm"
-              isDisabled={replyDraft.trim().length === 0}
-              onClick={() => {
-                void onAddReply(replyDraft.trim()).then(onReplySubmitted);
-              }}
+              isLabelHidden
+              hasAutoFocus
+              value={replyDraft}
+              onChange={onReplyDraftChange}
+              placeholder="Reply…"
+              rows={3}
             />
-          </div>
-        </ReplyStack>
-      ) : (
-        <div>
+            <ButtonRow>
+              <Button
+                label="Reply"
+                variant="secondary"
+                size="sm"
+                tooltip={`Reply (${shortcutLabel("Enter")})`}
+                isDisabled={!canReply}
+                isLoading={isReplying}
+                onClick={submitReply}
+              />
+              <Button label="Cancel" variant="ghost" size="sm" onClick={closeReply} />
+            </ButtonRow>
+          </ReplyStack>
+        ) : (
           <Button label="Reply…" variant="ghost" size="sm" onClick={onToggleReply} />
-        </div>
-      )}
+        )}
+      </div>
     </ThreadCard>
   );
 }

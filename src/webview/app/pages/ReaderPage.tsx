@@ -2,8 +2,10 @@ import { AlertDialog } from "@astryxdesign/core/AlertDialog";
 import { AppShell } from "@astryxdesign/core/AppShell";
 import { useResizable } from "@astryxdesign/core/Resizable";
 import { VisuallyHidden } from "@astryxdesign/core/VisuallyHidden";
+import { tabAfterClosing } from "@mdreadr/domain";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { registerAppCommand } from "../appCommands.ts";
+import { DropZone } from "../components/DropZone.tsx";
 import { McpSettingsDialog } from "../components/McpSettingsDialog.tsx";
 import { formatDisplayPath, pathFileName } from "../components/path-display.ts";
 import { RecentsSidebar } from "../components/RecentsSidebar.tsx";
@@ -13,13 +15,17 @@ import { WindowBar } from "../components/WindowBar.tsx";
 import { beginReaderTiming } from "../performance.ts";
 import { createTreatyReaderApi } from "../session/reader-api.ts";
 import { useDocumentTabs } from "../session/useReaderSession.ts";
+import { useShellReport } from "../session/useShellReport.ts";
 import { PaperStack } from "../ui/layout.tsx";
 import { ReaderTab, type ReaderTabHandle } from "./ReaderTab.tsx";
 import { UnsavedReaderTab } from "./UnsavedReaderTab.tsx";
 
 const readerApi = createTreatyReaderApi();
 
-const UNSAVED_TAB_ID = "__unsaved__";
+/** A file dropped on the window, whose path the webview cannot know (Electrobun's
+ *  WKWebView, unlike Electron, never exposes File.path). Its Tab is the
+ *  webview's alone until Save As gives it a file. */
+type UnsavedDrop = { id: string; name: string; content: string };
 
 function ReaderPageContent() {
   const { isCollapsed: isSidebarHidden } = useRecentsSidebar();
@@ -33,15 +39,10 @@ function ReaderPageContent() {
 
   const [isMcpSettingsOpen, setIsMcpSettingsOpen] = useState(false);
   const [liveMessage, setLiveMessage] = useState("");
-  // Content read client-side from a drag-drop the webview can't resolve a path
-  // for (Electrobun's WKWebView, unlike Electron, never exposes File.path).
-  // Held locally, as its own client-only tab, until Save As succeeds.
-  const [unsavedDrop, setUnsavedDrop] = useState<{
-    name: string;
-    content: string;
-    key: number;
-  } | null>(null);
-  const [isUnsavedActive, setIsUnsavedActive] = useState(false);
+  const [unsavedDrops, setUnsavedDrops] = useState<readonly UnsavedDrop[]>([]);
+  // The server knows nothing of an unsaved Tab, so which one is in front is
+  // kept here. `null` leaves it to the server's own active Tab.
+  const [frontDropId, setFrontDropId] = useState<string | null>(null);
   const [dirtyIds, setDirtyIds] = useState<Set<string>>(new Set());
   const [isDiscardDialogOpen, setIsDiscardDialogOpen] = useState(false);
   const [discardTargetLabel, setDiscardTargetLabel] = useState("");
@@ -49,29 +50,44 @@ function ReaderPageContent() {
   const tabRefs = useRef<Record<string, { current: ReaderTabHandle | null }>>({});
   const hasUserCollapsedNotesRef = useRef(false);
   const unsavedDropSeqRef = useRef(0);
+  const closedPathsRef = useRef<string[]>([]);
 
   const tabs = useDocumentTabs(readerApi, {
     onNotesLoaded: () => setLiveMessage("Notes loaded"),
-    onSaved: () => {
-      setUnsavedDrop(null);
-      setIsUnsavedActive(false);
+    onSaved: (savedId, written, current) => {
+      // Text typed during the write is in that Tab alone, so the Tab stays, and
+      // is unsaved for as long as it differs from what was written.
+      if (current !== written) {
+        setUnsavedDrops((drops) =>
+          drops.map((drop) => (drop.id === savedId ? { ...drop, content: written } : drop)),
+        );
+        return;
+      }
+      setUnsavedDrops((drops) => drops.filter(({ id }) => id !== savedId));
+      setFrontDropId((front) => (front === savedId ? null : front));
     },
   });
+
+  const tabStripEntries = [
+    ...tabs.tabs.map((tab) => ({
+      id: tab.id,
+      label: pathFileName(tab.document.path),
+      location: formatDisplayPath(tab.document.path, tabs.homeDirectory),
+    })),
+    ...unsavedDrops.map(({ id, name }) => ({ id, label: name, location: "Not saved yet" })),
+  ];
+  const activeId = frontDropId ?? tabs.activeId;
   // `useDocumentTabs` returns a view-model object, so its wrapper functions
   // naturally have a new identity on every query update. Keep event props
   // stable: otherwise every parked ReaderTab re-renders on an unrelated tab
   // activation just because a callback prop changed.
-  const tabsRef = useRef(tabs);
-  const dirtyIdsRef = useRef(dirtyIds);
-  const unsavedDropRef = useRef(unsavedDrop);
+  const latest = useRef({ tabs, dirtyIds, tabStripEntries, activeId });
 
   // Event handlers must observe values from the last committed render. Writing
   // refs during render could expose work React later abandons in concurrent mode.
   useLayoutEffect(() => {
-    tabsRef.current = tabs;
-    dirtyIdsRef.current = dirtyIds;
-    unsavedDropRef.current = unsavedDrop;
-  }, [tabs, dirtyIds, unsavedDrop]);
+    latest.current = { tabs, dirtyIds, tabStripEntries, activeId };
+  });
 
   const tabRefFor = useCallback((id: string) => {
     const existing = tabRefs.current[id];
@@ -100,8 +116,7 @@ function ReaderPageContent() {
     return () => mediaQuery.removeEventListener("change", handleBreakpointChange);
   }, [notesSidebar.collapse, notesSidebar.expand]);
 
-  const effectiveActiveId = isUnsavedActive && unsavedDrop ? UNSAVED_TAB_ID : tabs.activeId;
-  const activeDocumentPath = isUnsavedActive ? undefined : tabs.activeDocument?.path;
+  const activeDocumentPath = frontDropId ? undefined : tabs.activeDocument?.path;
 
   const handleDirtyChange = useCallback((id: string, dirty: boolean) => {
     setDirtyIds((prev) => {
@@ -114,70 +129,88 @@ function ReaderPageContent() {
   }, []);
 
   const handleOpenPath = useCallback((path: string) => {
-    setIsUnsavedActive(false);
-    tabsRef.current.open(path);
+    setFrontDropId(null);
+    latest.current.tabs.open(path);
   }, []);
 
   const handleDropUnsaved = useCallback((name: string, content: string) => {
-    const replace = () => {
-      unsavedDropSeqRef.current += 1;
-      setUnsavedDrop({ name, content, key: unsavedDropSeqRef.current });
-      setIsUnsavedActive(true);
-    };
-
-    const currentUnsavedDrop = unsavedDropRef.current;
-    if (currentUnsavedDrop && dirtyIdsRef.current.has(UNSAVED_TAB_ID)) {
-      pendingActionRef.current = replace;
-      setDiscardTargetLabel(currentUnsavedDrop.name);
-      setIsDiscardDialogOpen(true);
-      return;
-    }
-
-    replace();
+    unsavedDropSeqRef.current += 1;
+    const id = `__unsaved__${unsavedDropSeqRef.current}`;
+    setUnsavedDrops((drops) => [...drops, { id, name, content }]);
+    setFrontDropId(id);
   }, []);
 
   const handleActivateTab = useCallback((id: string) => {
-    if (id === UNSAVED_TAB_ID) {
-      setIsUnsavedActive(true);
+    if (!latest.current.tabs.tabs.some((tab) => tab.id === id)) {
+      setFrontDropId(id);
       return;
     }
-    setIsUnsavedActive(false);
+    setFrontDropId(null);
     beginReaderTiming(`tab:${id}`, "tab activation", { tabId: id });
-    tabsRef.current.activateTab(id);
+    latest.current.tabs.activateTab(id);
   }, []);
+
+  const closeTab = useCallback(
+    (id: string) => {
+      const { tabs, tabStripEntries, activeId } = latest.current;
+      const path = tabs.tabs.find((tab) => tab.id === id)?.document.path;
+
+      // The strip runs on past the server's Tabs into the unsaved ones, so the
+      // neighbour is chosen here. For two of its own the server agrees.
+      if (id === activeId) {
+        const next = tabAfterClosing(
+          tabStripEntries.map((entry) => entry.id),
+          id,
+        );
+        const isNextOnServer = tabs.tabs.some((tab) => tab.id === next);
+        if (next && !(path && isNextOnServer)) handleActivateTab(next);
+      }
+
+      if (path) {
+        closedPathsRef.current = [...closedPathsRef.current, path];
+        tabRefs.current[id]?.current?.discardDraft();
+        tabs.closeTab(id);
+      } else {
+        setUnsavedDrops((drops) => drops.filter((drop) => drop.id !== id));
+        setFrontDropId((front) => (front === id ? null : front));
+        handleDirtyChange(id, false);
+      }
+    },
+    [handleActivateTab, handleDirtyChange],
+  );
 
   const handleRequestCloseTab = useCallback(
     (id: string) => {
-      if (id === UNSAVED_TAB_ID) {
-        const close = () => {
-          setUnsavedDrop(null);
-          setIsUnsavedActive(false);
-          handleDirtyChange(UNSAVED_TAB_ID, false);
-        };
-        if (dirtyIdsRef.current.has(UNSAVED_TAB_ID)) {
-          pendingActionRef.current = close;
-          setDiscardTargetLabel(unsavedDropRef.current?.name ?? "This document");
-          setIsDiscardDialogOpen(true);
-          return;
-        }
-        close();
+      if (!latest.current.dirtyIds.has(id)) {
+        closeTab(id);
         return;
       }
-
-      if (dirtyIdsRef.current.has(id)) {
-        pendingActionRef.current = () => {
-          tabRefs.current[id]?.current?.discardDraft();
-          tabsRef.current.closeTab(id);
-        };
-        const path = tabsRef.current.tabs.find((tab) => tab.id === id)?.document.path;
-        setDiscardTargetLabel(path ? pathFileName(path) : "This document");
-        setIsDiscardDialogOpen(true);
-        return;
-      }
-
-      tabsRef.current.closeTab(id);
+      pendingActionRef.current = () => closeTab(id);
+      const entry = latest.current.tabStripEntries.find((tab) => tab.id === id);
+      setDiscardTargetLabel(entry?.label ?? "This document");
+      setIsDiscardDialogOpen(true);
     },
-    [handleDirtyChange],
+    [closeTab],
+  );
+
+  /** Opens the last closed Document again, skipping any that is open by now. */
+  const reopenClosedTab = useCallback(() => {
+    const open = new Set(latest.current.tabs.tabs.map((tab) => tab.document.path));
+    const closed = closedPathsRef.current;
+    const index = closed.findLastIndex((path) => !open.has(path));
+    closedPathsRef.current = closed.slice(0, Math.max(0, index));
+    const path = closed[index];
+    if (path) handleOpenPath(path);
+  }, [handleOpenPath]);
+
+  const stepTab = useCallback(
+    (direction: 1 | -1) => {
+      const { tabStripEntries: entries, activeId } = latest.current;
+      const index = entries.findIndex((entry) => entry.id === activeId);
+      const next = entries[(index + direction + entries.length) % entries.length];
+      if (next && next.id !== activeId) handleActivateTab(next.id);
+    },
+    [handleActivateTab],
   );
 
   const toggleNotesSidebar = useCallback(() => {
@@ -186,33 +219,50 @@ function ReaderPageContent() {
     else notesSidebar.collapse();
   }, [notesSidebar.isCollapsed, notesSidebar.collapse, notesSidebar.expand]);
 
-  // The application menu's File and View items land here. Cmd+O and Cmd+W are
+  const showNotes = useCallback(() => {
+    if (!notesSidebar.isCollapsed) return;
+    hasUserCollapsedNotesRef.current = false;
+    notesSidebar.expand();
+  }, [notesSidebar.isCollapsed, notesSidebar.expand]);
+
+  // The application menu's File, View and Window items land here. Cmd+O and Cmd+W are
   // already bound below; the menu gives them a name the reader can find.
   useEffect(() => {
     const cleanups = [
-      registerAppCommand("open-document", () => tabsRef.current.pick()),
+      registerAppCommand("open-document", () => latest.current.tabs.pick()),
       registerAppCommand("close-tab", () => {
-        if (effectiveActiveId) handleRequestCloseTab(effectiveActiveId);
+        if (activeId) handleRequestCloseTab(activeId);
       }),
+      registerAppCommand("reopen-closed-tab", reopenClosedTab),
+      registerAppCommand("next-tab", () => stepTab(1)),
+      registerAppCommand("previous-tab", () => stepTab(-1)),
       registerAppCommand("toggle-notes-sidebar", toggleNotesSidebar),
     ];
     return () => {
       for (const cleanup of cleanups) cleanup();
     };
-  }, [effectiveActiveId, handleRequestCloseTab, toggleNotesSidebar]);
+  }, [activeId, handleRequestCloseTab, reopenClosedTab, stepTab, toggleNotesSidebar]);
 
-  const handleLoadNotes = useCallback(() => tabsRef.current.load(), []);
+  const handleLoadNotes = useCallback(() => latest.current.tabs.load(), []);
 
   const handleSaveAs = useCallback(
-    (content: string) => {
-      if (!unsavedDrop) return;
-      tabs.saveDropped({ name: unsavedDrop.name, content });
+    (id: string, readContent: () => string) => {
+      const drop = unsavedDrops.find((entry) => entry.id === id);
+      if (!drop) return;
+      latest.current.tabs.saveDropped(id, { name: drop.name, readContent });
     },
-    [unsavedDrop, tabs],
+    [unsavedDrops],
   );
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
+      // Not a menu key on a Mac: the native menu has no way to name Tab.
+      if (event.key === "Tab" && event.ctrlKey && !event.metaKey && !event.altKey) {
+        event.preventDefault();
+        stepTab(event.shiftKey ? -1 : 1);
+        return;
+      }
+
       if (!(event.metaKey || event.ctrlKey) || event.altKey || event.shiftKey) return;
       const key = event.key.toLowerCase();
       if (key !== "o" && key !== "w") return;
@@ -234,14 +284,14 @@ function ReaderPageContent() {
 
       // Cmd+W closes the active tab through the same guard as the close
       // control, so a dirty draft still gets the discard dialog.
-      if (!effectiveActiveId) return;
+      if (!activeId) return;
       event.preventDefault();
-      handleRequestCloseTab(effectiveActiveId);
+      handleRequestCloseTab(activeId);
     };
 
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [tabs, effectiveActiveId, handleRequestCloseTab]);
+  }, [tabs, activeId, handleRequestCloseTab, stepTab]);
 
   useEffect(() => {
     readerApi.log("ReaderPage mounted");
@@ -255,16 +305,11 @@ function ReaderPageContent() {
     return () => window.removeEventListener("mdreadr:open-document", handleOpenDocument);
   }, [tabs]);
 
-  const tabStripEntries = [
-    ...tabs.tabs.map((tab) => ({
-      id: tab.id,
-      label: pathFileName(tab.document.path),
-      location: formatDisplayPath(tab.document.path, tabs.homeDirectory),
-    })),
-    ...(unsavedDrop
-      ? [{ id: UNSAVED_TAB_ID, label: unsavedDrop.name, location: "Not saved yet" }]
-      : []),
-  ];
+  const frontName = tabStripEntries.find((entry) => entry.id === activeId)?.label ?? null;
+  const unsavedNames = tabStripEntries
+    .filter((entry) => dirtyIds.has(entry.id))
+    .map((entry) => entry.label);
+  useShellReport(readerApi, frontName, unsavedNames);
 
   // With nothing open the centred CTA is the only primary action, and the
   // controls that act on a document have nothing to act on.
@@ -279,7 +324,7 @@ function ReaderPageContent() {
         <WindowBar
           tabs={{
             tabs: tabStripEntries,
-            activeId: effectiveActiveId,
+            activeId,
             dirtyIds,
             onActivate: handleActivateTab,
             onRequestClose: handleRequestCloseTab,
@@ -298,6 +343,7 @@ function ReaderPageContent() {
           openingPath={tabs.openingPath}
           homeDirectory={tabs.homeDirectory}
           onOpen={handleOpenPath}
+          onReveal={tabs.reveal}
           onForget={tabs.forgetRecent}
         />
       }
@@ -306,46 +352,47 @@ function ReaderPageContent() {
         {liveMessage}
       </VisuallyHidden>
 
-      {isEmpty ? (
-        !tabs.isLoadingTabs && <Welcome isOpening={tabs.isOpening} onOpen={tabs.pick} />
-      ) : (
-        <PaperStack $hasCorner={!isSidebarHidden}>
-          {tabs.tabs.map((tab) => (
-            <div key={tab.id} className="h-full" hidden={effectiveActiveId !== tab.id}>
-              <ReaderTab
-                ref={tabRefFor(tab.id)}
-                readerApi={readerApi}
-                tabId={tab.id}
-                isActive={effectiveActiveId === tab.id}
-                notesSidebar={notesSidebar}
-                onOpenPath={handleOpenPath}
-                onDropUnsaved={handleDropUnsaved}
-                onDirtyChange={handleDirtyChange}
-                onAnnounce={setLiveMessage}
-                onLoadNotes={handleLoadNotes}
-                isLoadingNotes={tabs.isLoadingNotes}
-              />
-            </div>
-          ))}
+      <DropZone onOpenPath={handleOpenPath} onDropUnsaved={handleDropUnsaved}>
+        {isEmpty ? (
+          !tabs.isLoadingTabs && <Welcome isOpening={tabs.isOpening} onOpen={tabs.pick} />
+        ) : (
+          <PaperStack $hasCorner={!isSidebarHidden}>
+            {tabs.tabs.map((tab) => (
+              <div key={tab.id} className="h-full" hidden={activeId !== tab.id}>
+                <ReaderTab
+                  ref={tabRefFor(tab.id)}
+                  readerApi={readerApi}
+                  tabId={tab.id}
+                  isActive={activeId === tab.id}
+                  notesSidebar={notesSidebar}
+                  onOpenPath={handleOpenPath}
+                  onDirtyChange={handleDirtyChange}
+                  onAnnounce={setLiveMessage}
+                  onShowNotes={showNotes}
+                  onLoadNotes={handleLoadNotes}
+                  isLoadingNotes={tabs.isLoadingNotes}
+                />
+              </div>
+            ))}
 
-          {unsavedDrop ? (
-            <div className="h-full" hidden={effectiveActiveId !== UNSAVED_TAB_ID}>
-              <UnsavedReaderTab
-                key={unsavedDrop.key}
-                name={unsavedDrop.name}
-                content={unsavedDrop.content}
-                notesSidebar={notesSidebar}
-                isActive={effectiveActiveId === UNSAVED_TAB_ID}
-                isSaving={tabs.isSavingDropped}
-                onOpenPath={handleOpenPath}
-                onDropUnsaved={handleDropUnsaved}
-                onDirtyChange={handleDirtyChange}
-                onSaveAs={handleSaveAs}
-              />
-            </div>
-          ) : null}
-        </PaperStack>
-      )}
+            {unsavedDrops.map((drop) => (
+              <div key={drop.id} className="h-full" hidden={activeId !== drop.id}>
+                <UnsavedReaderTab
+                  tabId={drop.id}
+                  name={drop.name}
+                  content={drop.content}
+                  notesSidebar={notesSidebar}
+                  isActive={activeId === drop.id}
+                  isSaving={tabs.isSavingDropped}
+                  onOpenPath={handleOpenPath}
+                  onDirtyChange={handleDirtyChange}
+                  onSaveAs={handleSaveAs}
+                />
+              </div>
+            ))}
+          </PaperStack>
+        )}
+      </DropZone>
 
       <AlertDialog
         isOpen={isDiscardDialogOpen}

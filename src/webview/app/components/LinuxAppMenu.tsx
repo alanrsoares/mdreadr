@@ -39,7 +39,11 @@ const runEdit = (method: "undo" | "redo"): void => {
 
 /** `key` matches `KeyboardEvent.key`, lowercased. Cmd/Ctrl is implied: every
  *  entry in this menu has it, as the whole menu mirrors `CmdOrCtrl+…` items. */
-type Shortcut = { key: string; shift?: boolean };
+type Shortcut = {
+  key: string;
+  shift?: boolean /** How the menu writes the key, when not as `key`. */;
+  name?: string;
+};
 
 type MenuEntry = { type: "divider" } | { label: string; shortcut: Shortcut; run: () => void };
 
@@ -69,6 +73,11 @@ const menus: MenuBarMenu[] = [
         shortcut: { key: "w" },
         run: () => runAppCommand("close-tab"),
       },
+      {
+        label: "Reopen Closed Tab",
+        shortcut: { key: "t", shift: true },
+        run: () => runAppCommand("reopen-closed-tab"),
+      },
     ],
   },
   {
@@ -81,6 +90,16 @@ const menus: MenuBarMenu[] = [
         label: "Find…",
         shortcut: { key: "f" },
         run: () => runAppCommand("find-in-document"),
+      },
+      {
+        label: "Find Next",
+        shortcut: { key: "g" },
+        run: () => runAppCommand("find-next"),
+      },
+      {
+        label: "Find Previous",
+        shortcut: { key: "g", shift: true },
+        run: () => runAppCommand("find-previous"),
       },
     ],
   },
@@ -103,6 +122,34 @@ const menus: MenuBarMenu[] = [
         shortcut: { key: "2" },
         run: () => runAppCommand("toggle-notes-sidebar"),
       },
+      { type: "divider" },
+      {
+        label: "Larger Text",
+        // The key without Shift, named as the reader knows it.
+        shortcut: { key: "=", name: "+" },
+        run: () => runAppCommand("larger-text"),
+      },
+      {
+        label: "Smaller Text",
+        shortcut: { key: "-" },
+        run: () => runAppCommand("smaller-text"),
+      },
+      {
+        label: "Reset Text Settings",
+        shortcut: { key: "0" },
+        run: () => runAppCommand("reset-text"),
+      },
+      { type: "divider" },
+      {
+        label: "Next Tab",
+        shortcut: { key: "tab", name: "Tab" },
+        run: () => runAppCommand("next-tab"),
+      },
+      {
+        label: "Previous Tab",
+        shortcut: { key: "tab", name: "Tab", shift: true },
+        run: () => runAppCommand("previous-tab"),
+      },
     ],
   },
 ];
@@ -113,7 +160,7 @@ const toDropdownItems = (menu: MenuBarMenu): DropdownMenuOption[] =>
       ? entry
       : {
           label: entry.label,
-          endContent: shortcutLabel(entry.shortcut.key.toUpperCase(), {
+          endContent: shortcutLabel(entry.shortcut.name ?? entry.shortcut.key.toUpperCase(), {
             shift: entry.shortcut.shift,
           }),
           onClick: entry.run,

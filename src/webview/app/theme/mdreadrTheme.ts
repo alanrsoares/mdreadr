@@ -25,6 +25,8 @@ const readerTokens = {
   "--color-background-card": ["#fffdfa", "#24211e"],
   "--color-background-popover": ["#fffdfa", "#24211e"],
   "--color-background-muted": ["#ebe6dd", "#282420"],
+  // Toasts and tooltips. Neutral's are a grey and a pure white.
+  "--color-background-inverted": ["#2b2620", "#f2ede6"],
   "--color-border": ["rgb(74 58 36 / 0.12)", "rgb(255 240 220 / 0.1)"],
   "--color-border-emphasized": ["#cfc7ba", "#544d45"],
 

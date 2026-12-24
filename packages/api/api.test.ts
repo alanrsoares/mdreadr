@@ -3,7 +3,14 @@ import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { sessionTokens } from "../../packages/api/auth.ts";
-import { app, sessionStore, startServer, updateService } from "../../packages/api/index.ts";
+import {
+  app,
+  sessionStore,
+  shellService,
+  startServer,
+  updateService,
+} from "../../packages/api/index.ts";
+import type { ShellState } from "../../packages/domain/index.ts";
 
 const authHeaders = (token?: string): Record<string, string> =>
   token ? { Authorization: `Bearer ${token}` } : {};
@@ -582,6 +589,37 @@ describe("mdreadr api", () => {
       } finally {
         await rm(dir, { recursive: true, force: true });
       }
+    });
+  });
+
+  describe("/system/shell + /system/reveal", () => {
+    const state: ShellState = { document: "notes.md", unsaved: ["notes.md"] };
+
+    test("401s without the webview token", async () => {
+      const { url } = startServer(0);
+
+      expect((await post(url, "/system/shell", state))?.status).toBe(401);
+      expect((await post(url, "/system/reveal", { path: "/a.md" }))?.status).toBe(401);
+    });
+
+    test("hands the window's state to the main process", async () => {
+      const { url } = startServer(0);
+      const reported: ShellState[] = [];
+      shellService.setHandler((next) => reported.push(next));
+
+      const response = await post(url, "/system/shell", state, sessionTokens.webviewToken);
+
+      expect(response?.status).toBe(200);
+      expect(reported).toEqual([state]);
+    });
+
+    test("404s for a file that is gone", async () => {
+      const { url } = startServer(0);
+      const path = "/nope/missing.md";
+
+      const response = await post(url, "/system/reveal", { path }, sessionTokens.webviewToken);
+
+      expect(response?.status).toBe(404);
     });
   });
 

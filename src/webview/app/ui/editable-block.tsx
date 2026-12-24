@@ -1,9 +1,9 @@
 import { ContextMenu, type ContextMenuOption } from "@astryxdesign/core/ContextMenu";
 import type { BlockAnchor, SubBlockTarget } from "@mdreadr/domain";
 import { confirmSubBlockTarget, resolveBlockRawMarkdown, resolveBlockText } from "@mdreadr/domain";
-import { type MouseEvent, type ReactNode, useRef, useState } from "react";
+import { type MouseEvent, type ReactNode, useEffect, useRef, useState } from "react";
 import { useCopy } from "../hooks/useCopy.ts";
-import { anchorDisplayLabel } from "../markdown/anchors.ts";
+import { anchorDisplayLabel, keepTaskFocus, taskBoxFrom } from "../markdown/anchors.ts";
 import { useBlockScope } from "../markdown/render-context.ts";
 import { subBlockNoun, subBlockTargetFromNode } from "../markdown/sub-blocks.ts";
 import { EditBlockButton, PinButton } from "./block-actions.tsx";
@@ -69,6 +69,24 @@ export function EditableBlock({ anchor, subKind, mapSubTarget, children }: Edita
     return !target || !source ? null : (confirmSubBlockTarget(source, target, guess.words) ?? null);
   };
 
+  const hostRef = useRef<HTMLDivElement>(null);
+  // The renderer draws a task's box as a picture of one. Here it can be ticked,
+  // so it must not say that it cannot.
+  useEffect(() => {
+    if (subKind !== "list-item") return;
+    for (const box of hostRef.current?.querySelectorAll("input[aria-readonly]") ?? []) {
+      box.removeAttribute("aria-readonly");
+      box.removeAttribute("readonly");
+    }
+  });
+
+  /** A click on a task's box, or Space with focus on it, which is a click too. */
+  const tickFrom = (event: MouseEvent): void => {
+    const box = taskBoxFrom(event.target);
+    const target = box ? targetFrom(event) : null;
+    if (box && target) keepTaskFocus(box, () => edit.toggleTask(anchor, target));
+  };
+
   const editFrom = (event: MouseEvent): void => {
     const target = targetFrom(event);
     if (target) {
@@ -110,6 +128,8 @@ export function EditableBlock({ anchor, subKind, mapSubTarget, children }: Edita
 
   return (
     <PinnableBlock
+      ref={hostRef}
+      onClick={tickFrom}
       onDoubleClick={(event: MouseEvent) => {
         if (isOwnGesture(event)) return;
         editFrom(event);

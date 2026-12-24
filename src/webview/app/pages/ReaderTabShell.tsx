@@ -1,12 +1,8 @@
-import { Icon } from "@astryxdesign/core/Icon";
 import { Layout, LayoutContent, LayoutPanel } from "@astryxdesign/core/Layout";
 import { type ResizableRegion, ResizeHandle } from "@astryxdesign/core/Resizable";
-import { Stack } from "@astryxdesign/core/Stack";
 import tw from "@styled-cva/react";
 import type { ReactNode, RefObject } from "react";
 import { useRecentsSidebar } from "../components/RecentsSidebarContext.tsx";
-import type { FileDropHandlers } from "../hooks/useFileDrop.ts";
-import { DownloadIcon } from "../icons.tsx";
 import { ReaderContent } from "../ui/layout.tsx";
 
 type ReaderTabShellProps = {
@@ -18,8 +14,6 @@ type ReaderTabShellProps = {
   /** Right column: notes and suggestions, or their stand-in. */
   notes: ReactNode;
   mainRef: RefObject<HTMLDivElement | null>;
-  drop: FileDropHandlers;
-  isDragOver: boolean;
 };
 
 /**
@@ -47,7 +41,7 @@ const outlineRoom = (isSidebarHidden: boolean, isNotesHidden: boolean) => {
 
 /**
  * The three-column reader frame: outline, document well, notes. Owned here so
- * ReaderTab and UnsavedReaderTab can't drift apart on layout or drop handling.
+ * ReaderTab and UnsavedReaderTab can't drift apart on layout.
  *
  * Responsive contract:
  *   > 1024px  outline 200 | document well | notes (resizable, default 280)
@@ -60,8 +54,6 @@ export const ReaderTabShell = ({
   children,
   notes,
   mainRef,
-  drop,
-  isDragOver,
 }: ReaderTabShellProps) => {
   const { isCollapsed: isSidebarHidden } = useRecentsSidebar();
 
@@ -84,18 +76,7 @@ export const ReaderTabShell = ({
           padding={0}
           label="Document"
           className="relative h-full overscroll-none bg-(--reader-paper-bg)"
-          {...drop}
         >
-          <div
-            aria-hidden
-            className="reader-main-drop-overlay"
-            data-active={isDragOver ? "true" : "false"}
-          >
-            <Stack gap={2} vAlign="center" hAlign="center" className="reader-drop-overlay-content">
-              <Icon icon={DownloadIcon} size="lg" />
-              Drop to open
-            </Stack>
-          </div>
           <ReaderContent>{children}</ReaderContent>
         </LayoutContent>
       }

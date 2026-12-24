@@ -47,13 +47,14 @@ const rowWords = (row: HTMLElement): string =>
  * An item's own words, with its nested items left out. `textContent` runs the
  * whole subtree together with no gap — an item reading `alpha` above a nested
  * `one` comes back as `alphaone` — and those children are sub-blocks of their
- * own anyway, which the source scan also stops short of.
+ * own anyway, which the source scan also stops short of. A task's box has a
+ * hidden label ("Checkbox") that the source has no word for.
  */
-const itemWords = (item: HTMLElement): string =>
-  Array.from(item.childNodes)
-    .filter((child) => !(child instanceof HTMLElement && child.matches("ul, ol")))
-    .map((child) => child.textContent ?? "")
-    .join("");
+function itemWords(item: HTMLElement): string {
+  const own = item.cloneNode(true) as HTMLElement;
+  for (const part of own.querySelectorAll("ul, ol, label")) part.remove();
+  return own.textContent ?? "";
+}
 
 function tableRowGuess(root: HTMLElement, node: Node): SubBlockGuess | undefined {
   const start = node instanceof HTMLElement ? node : node.parentElement;

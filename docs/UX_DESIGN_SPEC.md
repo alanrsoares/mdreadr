@@ -60,9 +60,11 @@ as a description of current behaviour.
 - **Losing an edit takes two deliberate steps.** A dirty `Escape` arms and the hint says so; a second one discards. Starting another block's edit while one is dirty is refused, and the open editor pulses (`callAttentionToInlineEditor`). A save that cannot locate the block keeps the editor open and shows the reason inline.
 - On close, focus goes back to the block by document position, and an applied edit flashes it. Verified: after both Cancel and Apply, `document.activeElement` is the block, and after Apply it carries `.reader-block-edit-flash`. Position, not id, because editing a paragraph or heading changes its content-derived id, which is also why the old id-based flash never fired.
 
+- **Tasks tick in place.** A click or `Space` on a task's box rewrites that item's own marker (`toggleTask`, `packages/domain/services/sub-blocks.ts`) through the same splice as an item edit, into the Draft. It is refused, with the usual pulse, while a dirty inline editor is open. The list redraws with a new id, so focus goes back to the box by position (`keepTaskFocus`).
+
 ### 2.5 Links inside a Document - Shipped
 - The reader is a webview, so a followed link navigates the app off its own bundle and the session is gone (`asar_read_file failed for 'views/mainview/CONTEXT.md'`). Every click is classified first by `resolveReaderLink` (`src/webview/app/markdown/document-links.ts`), matched exhaustively:
-  - **Another markdown Document** (relative, parent-relative or absolute, percent-escapes decoded, query dropped): opens in a Tab through the same `onOpenPath` the recents list uses. A `#fragment` on it is carried but not yet applied in the opened Tab.
+  - **Another markdown Document** (relative, parent-relative or absolute, percent-escapes decoded, query dropped): opens in a Tab through the same `onOpenPath` the recents list uses. A `#fragment` on it scroll-centres that heading once the blocks are painted (`useOpeningPlace`).
   - **A bare `#fragment`**: scroll-centres and flashes the heading in the Document already open. Markdown fragments are GitHub-style slugs while reader heading ids carry a `heading-` prefix, so both spellings are tried (`scrollToHeadingSlug`).
   - **`http`, `https`, `mailto`**: handed to the OS by the main process (`POST /system/open-url`, webview-token guarded, scheme-allowlisted). `file:`, `views:` and `javascript:` are refused there, not just here.
   - **Anything else** (other file types, relative paths with no Document to resolve against): left to the browser untouched.
@@ -99,6 +101,11 @@ as a description of current behaviour.
 - The anchor label owns its own line (`line-clamp-2`); badges and the timestamp
   drop beneath it. At the panel's default 280px, sharing one row truncated
   "Edit request" to "Edit requ...".
+- **The composer comes to the reader.** Anchoring a Note opens the column if it was
+  closed and puts the caret in the composer. `Cmd+Enter` / `Ctrl+Enter` sends and
+  `Escape` leaves, in the composer and in a reply; leaving keeps the text typed so
+  far and returns focus to the block or to the Reply button. The new Note
+  appearing is the confirmation, so there is no toast for it.
 - Every grid and flex node in the column carries `min-w-0`. Without it the cards
   set their own width from their longest line and overflowed the resizable panel.
 
@@ -163,7 +170,17 @@ as a description of current behaviour.
 - Movement focuses the block (`tabindex="-1"`, scroll-centred) and paints a `:focus-visible` ring, which through `.group/pin:focus-within` also reveals that block's gutter controls - that is how they become reachable without a mouse.
 - The handler is on the document, not the reader root, because the reader holds no focus until a cursor exists. It stands down in Edit mode, and for any event inside a text entry (CodeMirror, the inline editor's textarea, inputs), so `j` stays a letter where it should be.
 
-### 3.4 Dimming inactive blocks - Cut
+### 3.4 Tabs, find and the menus - Shipped
+- Every Tab, saved or not, has the same commands: save, find, outline and the mode toggle (`src/webview/app/hooks/useDocumentSurface.ts`). The outline follows the text on screen, Draft included.
+- Next / previous Tab is `Ctrl+Tab` / `Ctrl+Shift+Tab`, and on macOS also `Cmd+Shift+]` / `[`. `Cmd+Shift+T` / `Ctrl+Shift+T` reopens the last closed Tab. Closing the Tab in front goes to its right neighbour, or the left one at the end of the row (`tabAfterClosing`). The Tab in front is always scrolled into view.
+- `Cmd+F` in an open find bar selects the query again. `Cmd+G` / `Cmd+Shift+G` step through the matches, and open the bar again if it was closed.
+- Undo and Redo in the menu act on whatever has focus: the source editor, Write, or a plain field (`src/webview/app/editorCommands.ts`).
+
+### 3.5 Files that change or arrive - Shipped
+- A Document that changes on disk under a Draft says so and stays until answered: save to keep the Draft, or `Discard draft` to read the new version. It is never swapped under the reader.
+- Markdown files can be dropped anywhere on the page, the welcome page included, several at once. Text dragged into a field stays the field's own.
+
+### 3.6 Dimming inactive blocks - Cut
 - An iA-Writer-style `reader-focus-dimmed` was considered and dropped. mdreadr is a review tool: the reader scans for context around the block in hand, so dimming the surroundings works against the task. Nothing in the code references it.
 
 ---

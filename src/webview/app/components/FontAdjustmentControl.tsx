@@ -11,6 +11,7 @@ import { Text } from "@astryxdesign/core/Text";
 import { Tooltip } from "@astryxdesign/core/Tooltip";
 import { VStack } from "@astryxdesign/core/VStack";
 import { useCallback, useEffect } from "react";
+import { registerAppCommand } from "../appCommands.ts";
 import { TextSizeIcon } from "../icons.tsx";
 import { shortcutLabel } from "../platform.ts";
 import {
@@ -101,6 +102,18 @@ export function FontAdjustmentControl({
       setEditorFontSize(val);
     }
   };
+
+  useEffect(() => {
+    if (!isActive) return;
+    const cleanups = [
+      registerAppCommand("larger-text", handleIncrease),
+      registerAppCommand("smaller-text", handleDecrease),
+      registerAppCommand("reset-text", resetDefaults),
+    ];
+    return () => {
+      for (const cleanup of cleanups) cleanup();
+    };
+  }, [isActive, handleIncrease, handleDecrease, resetDefaults]);
 
   useEffect(() => {
     if (!isActive) return;

@@ -1,52 +1,32 @@
 import { Button } from "@astryxdesign/core/Button";
 import type { ResizableRegion } from "@astryxdesign/core/Resizable";
-import type { EditorView } from "@codemirror/view";
-import type { BlockAnchor, Suggestion, TocEntry } from "@mdreadr/domain";
+import type { BlockAnchor, Suggestion } from "@mdreadr/domain";
 import {
   applyBlockEdit,
   applySubBlockEdit,
   applySuggestion,
   documentKindForPath,
-  extractHeadings,
 } from "@mdreadr/domain";
 import { err, ok } from "@onrails/result";
 import { useContainer, useSelect, useStoreValues } from "@re-reduced/react";
-import {
-  forwardRef,
-  memo,
-  useCallback,
-  useDeferredValue,
-  useEffect,
-  useImperativeHandle,
-  useMemo,
-  useRef,
-} from "react";
-import { registerAppCommand } from "../appCommands.ts";
+import { forwardRef, memo, useCallback, useEffect, useImperativeHandle, useRef } from "react";
 import { DocumentView } from "../components/DocumentView.tsx";
 import { FindBar } from "../components/FindBar.tsx";
 import { ReviewPanel } from "../components/ReviewPanel.tsx";
 import { TocSidebar } from "../components/TocSidebar.tsx";
-import { registerEditorView } from "../editorCommands.ts";
-import { useDocumentFind } from "../hooks/useDocumentFind.ts";
-import { useEditorOutlineSpy } from "../hooks/useEditorOutlineSpy.ts";
-import { useFileDrop } from "../hooks/useFileDrop.ts";
+import { useDocumentSurface } from "../hooks/useDocumentSurface.ts";
 import { useLiveDocumentUpdates } from "../hooks/useLiveDocumentUpdates.ts";
-import { useMutationToast } from "../hooks/useMutationToast.ts";
-import { useViewModeHandoff } from "../hooks/useViewModeHandoff.ts";
-import { flashAnchor, scrollToAnchor, scrollToHeadingSlug } from "../markdown/anchors.ts";
+import { useMutationToast } from "../hooks/useMutationToast.tsx";
+import { useOpeningPlace } from "../hooks/useOpeningPlace.ts";
+import { flashAnchor, focusBlock, scrollToAnchor } from "../markdown/anchors.ts";
 import { beginReaderTiming, completeReaderTiming } from "../performance.ts";
 import { emptyDraft, isDirty } from "../session/document-draft.ts";
-import { scrollEditorToSettled } from "../session/editor-scroll.ts";
 import type { ApplyInlineEdit } from "../session/inline-edit.ts";
 import { ApplyInlineEditProvider } from "../session/inline-edit-context.tsx";
-import { takeFragment } from "../session/pending-fragment.ts";
 import type { ReaderApi } from "../session/reader-api.ts";
 import { useReaderSession } from "../session/useReaderSession.ts";
 import { ReaderTabShell } from "./ReaderTabShell.tsx";
 import { readerPageContainer } from "./reader-page-container.ts";
-
-/** Frames to keep looking for the linked heading while a long Document paints. */
-const FRAGMENT_SCROLL_ATTEMPTS = 30;
 
 type NotesSidebar = ResizableRegion;
 
@@ -58,9 +38,9 @@ type ReaderTabProps = {
   isActive: boolean;
   notesSidebar: NotesSidebar;
   onOpenPath: (path: string) => void;
-  onDropUnsaved: (name: string, content: string) => void;
   onDirtyChange: (tabId: string, dirty: boolean) => void;
   onAnnounce: (message: string) => void;
+  onShowNotes: () => void;
   onLoadNotes: () => Promise<void>;
   isLoadingNotes: boolean;
 };
@@ -72,27 +52,17 @@ const ReaderTabInner = forwardRef<ReaderTabHandle, ReaderTabProps>(function Read
     isActive,
     notesSidebar,
     onOpenPath,
-    onDropUnsaved,
     onDirtyChange,
     onAnnounce,
+    onShowNotes,
     onLoadNotes,
     isLoadingNotes,
   },
   ref,
 ) {
-  const { showError } = useMutationToast();
+  const { showError, showDiskChange } = useMutationToast();
   const store = useContainer(readerPageContainer);
-  const { pendingAnchor, documentViewMode, isDragOver } = useStoreValues(store);
-  const readerMainRef = useRef<HTMLDivElement>(null);
-  const previewRef = useRef<HTMLDivElement>(null);
-  const writeRef = useRef<HTMLDivElement>(null);
-  const editorViewRef = useRef<EditorView | null>(null);
-
-  const drop = useFileDrop({
-    onOpenPath,
-    onDropUnsaved,
-    onDragOverChange: store.actions.dragOverChanged,
-  });
+  const { pendingAnchor, documentViewMode } = useStoreValues(store);
 
   const reader = useReaderSession(readerApi, tabId, isActive, {
     onNoteCreated: () => {
@@ -111,8 +81,8 @@ const ReaderTabInner = forwardRef<ReaderTabHandle, ReaderTabProps>(function Read
     onNotesSaved: () => {
       onAnnounce("Notes saved");
     },
-    onDocumentSaved: () => {
-      store.actions.draftMarkedSaved();
+    onDocumentSaved: (savedText) => {
+      store.actions.draftMarkedSaved(savedText);
       onAnnounce("Document saved");
     },
   });
@@ -157,170 +127,56 @@ const ReaderTabInner = forwardRef<ReaderTabHandle, ReaderTabProps>(function Read
     [documentPath, content, store],
   );
 
+  // What this Tab last wrote, so its own write is not taken for someone else's.
+  const ownWriteRef = useRef<string | null>(null);
   const saveDraft = useCallback(async () => {
     if (!documentPath || draft.path !== documentPath || draft.text === null) return;
+    ownWriteRef.current = draft.text;
     await reader.saveDocument(documentPath, draft.text);
   }, [documentPath, draft, reader]);
 
-  const find = useDocumentFind({
+  const saveIfDirty = useCallback(() => {
+    if (dirty) void saveDraft();
+  }, [dirty, saveDraft]);
+
+  const surface = useDocumentSurface({
     isActive,
-    mode: documentViewMode,
-    previewRef,
-    writeRef,
-    rootRef: readerMainRef,
-    editorViewRef,
-    editorValue,
+    kind,
+    text: editorValue,
+    viewMode: documentViewMode,
+    onViewModeChange: store.actions.documentViewModeChanged,
+    onSave: saveIfDirty,
   });
 
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (!isActive) return;
-      if (!(event.metaKey || event.ctrlKey) || event.altKey || event.shiftKey) return;
-      if (event.key.toLowerCase() !== "f") return;
-      event.preventDefault();
-      find.open();
-    };
+  const isReading = isActive && kind === "markdown" && documentViewMode === "preview";
+  useOpeningPlace({ isReading, documentPath, content, rootRef: surface.mainRef });
 
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [isActive, find.open]);
-
-  // Only the Tab in front answers the menu: a parked Tab is mounted and would
-  // otherwise save or toggle a Document the reader is not looking at.
-  useEffect(() => {
-    if (!isActive) return;
-    const cleanups = [
-      registerAppCommand("save-document", () => {
-        if (dirty) void saveDraft();
-      }),
-      registerAppCommand("find-in-document", find.open),
-      registerAppCommand("toggle-view-mode", () => {
-        store.actions.documentViewModeChanged(documentViewMode === "preview" ? "edit" : "preview");
-      }),
-    ];
-    return () => {
-      for (const cleanup of cleanups) cleanup();
-    };
-  }, [isActive, dirty, saveDraft, documentViewMode, store, find.open]);
-
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (!isActive) return;
-      if (!(event.metaKey || event.ctrlKey) || event.altKey || event.shiftKey) return;
-      if (event.key.toLowerCase() !== "s") return;
-      if (documentViewMode !== "edit" && !dirty) return;
-      event.preventDefault();
-      if (dirty) {
-        void saveDraft();
-      }
-    };
-
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [isActive, dirty, documentViewMode, saveDraft]);
-
-  // A link that carried a `#fragment` (`[spec](docs/SPEC.md#anchors)`) opened
-  // this Tab; the heading only exists once the Document has rendered, which is
-  // why the scroll waits here rather than happening at the click.
-  useEffect(() => {
-    // Preview only: Edit mode renders no headings to scroll to, and consuming
-    // the fragment there would lose it for good. It waits for the toggle.
-    if (!isActive || !documentPath || !content || documentViewMode !== "preview") return;
-    const fragment = takeFragment(documentPath);
-    if (!fragment) return;
-
-    let attempt = 0;
-    let frame = requestAnimationFrame(function tryScroll() {
-      attempt += 1;
-      // A long Document paints its blocks over several frames; give up rather
-      // than spin, and leave the reader at the top of a Document that simply
-      // has no such heading.
-      if (scrollToHeadingSlug(fragment) || attempt >= FRAGMENT_SCROLL_ATTEMPTS) return;
-      frame = requestAnimationFrame(tryScroll);
-    });
-    return () => cancelAnimationFrame(frame);
-  }, [isActive, documentPath, content, documentViewMode]);
-
+  // The notice stays up while there is still a Draft to lose, and no longer.
+  const dismissDiskChangeRef = useRef<(() => void) | null>(null);
   const prevContentRef = useRef(content);
   useEffect(() => {
-    if (prevContentRef.current !== content) {
-      if (dirty) {
-        showError(
-          "Document changed on disk",
-          "Your draft is kept. Save to overwrite, or discard to reload.",
-        );
-      }
-      prevContentRef.current = content;
-    }
-  }, [content, dirty, showError]);
+    if (prevContentRef.current === content) return;
+    prevContentRef.current = content;
+    if (!dirty || !documentPath || content === ownWriteRef.current) return;
+    dismissDiskChangeRef.current = showDiskChange(documentPath, () =>
+      store.actions.draftDiscarded(),
+    );
+  }, [content, dirty, documentPath, showDiskChange, store]);
+  useEffect(() => {
+    if (!dirty) return;
+    return () => {
+      dismissDiskChangeRef.current?.();
+      dismissDiskChangeRef.current = null;
+    };
+  }, [dirty]);
 
   // Keeps the reading position and flashes the blocks an agent (or any other
   // writer) just changed on disk; the reload itself comes from the file watcher
   // in `documentSession`.
-  useLiveDocumentUpdates(content, readerMainRef, isActive && documentViewMode === "preview");
+  useLiveDocumentUpdates(content, surface.mainRef, isActive && documentViewMode === "preview");
 
   const notes = reader.notes.data ?? [];
   const suggestions = reader.suggestions.data ?? [];
-  // The outline stays live in edit mode by reading the draft instead of the
-  // saved content, so the column never degrades into an apology.
-  // A non-markdown Document has no preview to switch back to, so it is always
-  // the editor — and an image is neither.
-  const isEditing = kind === "source" || (kind === "markdown" && documentViewMode === "edit");
-
-  // Keeps the reading position across a Preview <-> Edit toggle.
-  const changeViewMode = useViewModeHandoff({
-    viewMode: documentViewMode,
-    content: editorValue,
-    rootRef: readerMainRef,
-    editorViewRef,
-    writeRootRef: writeRef,
-    onChange: store.actions.documentViewModeChanged,
-  });
-  // Only markdown has headings: `# ` in a shell script or a Python file is a
-  // comment, and an outline built from those is noise.
-  // Write shows the Draft too, so its outline follows the Draft.
-  const isDraftView = isEditing || (kind === "markdown" && documentViewMode === "write");
-  // Deferred: the outline may trail the text by a frame, a keystroke may not
-  // wait for the outline.
-  const outlineSource = useDeferredValue(isDraftView ? editorValue : content);
-  const toc = useMemo(
-    () => (kind === "markdown" ? extractHeadings(outlineSource) : []),
-    [kind, outlineSource],
-  );
-
-  // The DOM scroll spy inside TocSidebar has no heading elements to watch in
-  // edit mode, so the active section is tracked against the editor instead.
-  const editorActiveHeadingId = useEditorOutlineSpy(editorViewRef, readerMainRef, toc, isEditing);
-
-  const onSelectHeadingInEditor = useCallback((entry: TocEntry) => {
-    const view = editorViewRef.current;
-    const root = readerMainRef.current;
-    if (!view || !root) return;
-    const lineNumber = Math.min(entry.line + 1, view.state.doc.lines);
-    const line = view.state.doc.line(lineNumber);
-    view.dispatch({ selection: { anchor: line.from } });
-    scrollEditorToSettled(view, root, line.from);
-    view.focus();
-  }, []);
-
-  // Write renders headings without the reader's anchor ids, so an outline entry
-  // is found by its position among the headings.
-  const findHeadingInWrite = useCallback(
-    (_item: unknown, index: number) =>
-      writeRef.current?.querySelectorAll("h1, h2, h3, h4, h5, h6")[index],
-    [],
-  );
-
-  const onSelectHeadingInWrite = useCallback(
-    (entry: TocEntry) => {
-      findHeadingInWrite(entry, toc.indexOf(entry))?.scrollIntoView({
-        block: "start",
-        behavior: "smooth",
-      });
-    },
-    [toc, findHeadingInWrite],
-  );
-
   const onScrollToAnchor = useCallback(
     (blockId: string) => {
       const jump = () => {
@@ -390,39 +246,19 @@ const ReaderTabInner = forwardRef<ReaderTabHandle, ReaderTabProps>(function Read
   const onPinBlock = useCallback(
     (anchor: BlockAnchor) => {
       store.actions.pendingAnchorChanged(anchor);
+      // The note is written in the column, so a hidden column would swallow it.
+      onShowNotes();
       flashAnchor(anchor.blockId, "reader-block-pin-flash");
       onAnnounce(`Anchoring a note to ${anchor.label ?? anchor.kind}`);
     },
-    [store, onAnnounce],
+    [store, onAnnounce, onShowNotes],
   );
-
-  const onEditorReady = useCallback((view: EditorView) => {
-    editorViewRef.current = view;
-    registerEditorView(view);
-  }, []);
 
   return (
     <ReaderTabShell
       notesSidebar={notesSidebar}
-      mainRef={readerMainRef}
-      drop={drop}
-      isDragOver={isDragOver}
-      outline={
-        <TocSidebar
-          entries={toc}
-          scrollRootRef={readerMainRef}
-          documentKey={documentPath}
-          onSelect={
-            isEditing
-              ? onSelectHeadingInEditor
-              : documentViewMode === "write"
-                ? onSelectHeadingInWrite
-                : undefined
-          }
-          activeId={editorActiveHeadingId}
-          findHeading={documentViewMode === "write" ? findHeadingInWrite : undefined}
-        />
-      }
+      mainRef={surface.mainRef}
+      outline={<TocSidebar {...surface.outline} documentKey={documentPath} />}
       notes={
         <ReviewPanel
           notes={notes}
@@ -433,6 +269,10 @@ const ReaderTabInner = forwardRef<ReaderTabHandle, ReaderTabProps>(function Read
           isCreatingNote={reader.isCreatingNote}
           onCreateNote={async (input) => {
             await reader.createNote(input);
+          }}
+          onCancelNote={() => {
+            store.actions.pendingAnchorChanged(null);
+            if (pendingAnchor) focusBlock(pendingAnchor.blockId);
           }}
           onAddReply={async (noteId, body) => {
             await reader.addReply(noteId, body);
@@ -463,17 +303,14 @@ const ReaderTabInner = forwardRef<ReaderTabHandle, ReaderTabProps>(function Read
           notes={notes}
           isActive={isActive}
           viewMode={documentViewMode}
-          onViewModeChange={changeViewMode}
           onPinBlock={onPinBlock}
           onOpenDocument={onOpenPath}
           editorValue={editorValue}
           onEditorChange={onEditorChange}
-          onEditorReady={onEditorReady}
-          previewRef={previewRef}
-          writeRef={writeRef}
-          findBar={find.isOpen ? <FindBar find={find} /> : undefined}
+          {...surface.view}
+          findBar={surface.find.isOpen ? <FindBar find={surface.find} /> : undefined}
           chromeEnd={
-            isEditing || documentViewMode === "write" || dirty ? (
+            kind === "source" || documentViewMode !== "preview" || dirty ? (
               <Button
                 label="Save"
                 variant="primary"
