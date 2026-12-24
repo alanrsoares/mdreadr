@@ -51,7 +51,7 @@ const proseTags = [
   { tag: tags.strikethrough, textDecoration: "line-through" },
   { tag: tags.link, color: "var(--color-text-accent)" },
   { tag: tags.monospace, fontFamily: "var(--font-family-code)" },
-  { tag: inlineCode, color: syntaxColor("string") },
+  { tag: inlineCode, color: syntaxColor("string"), fontFamily: "var(--font-family-code)" },
   { tag: tags.quote, color: "var(--color-text-secondary)" },
   { tag: tags.invalid, color: "var(--color-text-red)" },
   { tag: tags.inserted, color: "var(--color-text-green)" },

@@ -77,6 +77,12 @@ describe("markdown prose keeps its shape", () => {
     expect(colorOf(markdownLanguage, code, text)).toBe(`var(--color-syntax-${slot})`);
   });
 
+  test("inline code keeps the code font", () => {
+    expect(declarationsFor(markdownLanguage, "run `bun` now\n", "bun")).toContain(
+      "font-family: var(--font-family-code);",
+    );
+  });
+
   test("plain text in a fence is not taken for inline code", () => {
     expect(colorOf(markdownLanguage, "```\nplain\n```\n", "plain")).toBeUndefined();
   });
