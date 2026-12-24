@@ -1,7 +1,6 @@
-import { mkdir, readFile, writeFile } from "node:fs/promises";
-import { homedir } from "node:os";
-import { join } from "node:path";
+import { readFile, writeFile } from "node:fs/promises";
 import { z } from "zod";
+import { configFilePath, ensureConfigDir } from "./config-paths.ts";
 
 export type SessionTokens = {
   agentToken: string;
@@ -10,12 +9,11 @@ export type SessionTokens = {
 
 const persistedTokenSchema = z.object({ token: z.string().optional() });
 
-const configDir = join(homedir(), ".config", "mdreadr");
-const agentTokenPath = join(configDir, "agent-token.json");
+const agentTokenPath = configFilePath("agent-token.json");
 
 async function persistNewAgentToken(): Promise<string> {
   const token = crypto.randomUUID();
-  await mkdir(configDir, { recursive: true });
+  await ensureConfigDir();
   await writeFile(agentTokenPath, JSON.stringify({ token }, null, 2));
   return token;
 }

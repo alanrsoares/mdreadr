@@ -1,17 +1,21 @@
 import { CodeHighlightNode, CodeNode } from "@lexical/code";
 import { LinkNode } from "@lexical/link";
 import { ListItemNode, ListNode } from "@lexical/list";
+import { useLexicalComposerContext } from "@lexical/react/LexicalComposerContext";
 import { HorizontalRuleNode } from "@lexical/react/LexicalHorizontalRuleNode";
 import { HeadingNode, QuoteNode } from "@lexical/rich-text";
 import { TableCellNode, TableNode, TableRowNode } from "@lexical/table";
 import {
   $applyNodeReplacement,
+  $getNodeByKey,
   DecoratorNode,
   type EditorConfig,
   type LexicalNode,
   type NodeKey,
   type SerializedLexicalNode,
+  type SerializedTextNode,
   type Spread,
+  TextNode,
 } from "lexical";
 import { createContext, type ReactNode, useContext } from "react";
 import { DANGEROUS_URL_PATTERN, type ImageSrcResolver } from "../markdown/assets.ts";
@@ -112,6 +116,119 @@ export const $createImageNode = (src: string, alt: string, title: string | null)
 export const $isImageNode = (node: LexicalNode | null | undefined): node is ImageNode =>
   node instanceof ImageNode;
 
+type SerializedTaskNode = Spread<{ checked: boolean }, SerializedLexicalNode>;
+
+type TaskBoxProps = { nodeKey: NodeKey; checked: boolean };
+
+/** The checkbox of a task item. Ticking it is an ordinary, undoable edit. */
+function TaskBox({ nodeKey, checked }: TaskBoxProps) {
+  const [editor] = useLexicalComposerContext();
+  const toggle = () =>
+    editor.update(() => {
+      const node = $getNodeByKey(nodeKey);
+      if ($isTaskNode(node)) node.toggle();
+    });
+  return <input type="checkbox" aria-label="Done" checked={checked} onChange={toggle} />;
+}
+
+/**
+ * The `[ ]` or `[x]` that opens a task item. Lexical has a check list of its
+ * own, but there every item is a task, so a list that mixes tasks with plain
+ * or numbered items would be split up and rewritten.
+ */
+export class TaskNode extends DecoratorNode<ReactNode> {
+  __checked: boolean;
+
+  static override getType(): string {
+    return "task";
+  }
+
+  static override clone(node: TaskNode): TaskNode {
+    return new TaskNode(node.__checked, node.__key);
+  }
+
+  static override importJSON(serialized: SerializedTaskNode): TaskNode {
+    return $createTaskNode(serialized.checked);
+  }
+
+  constructor(checked: boolean, key?: NodeKey) {
+    super(key);
+    this.__checked = checked;
+  }
+
+  override exportJSON(): SerializedTaskNode {
+    return { ...super.exportJSON(), checked: this.__checked };
+  }
+
+  toggle(): void {
+    const writable = this.getWritable();
+    writable.__checked = !writable.__checked;
+  }
+
+  override createDOM(_config: EditorConfig): HTMLElement {
+    const span = document.createElement("span");
+    span.className = "write-task";
+    return span;
+  }
+
+  override updateDOM(): false {
+    return false;
+  }
+
+  override isInline(): boolean {
+    return true;
+  }
+
+  override getTextContent(): string {
+    return this.getLatest().__checked ? "[x]" : "[ ]";
+  }
+
+  override decorate(): ReactNode {
+    return <TaskBox nodeKey={this.__key} checked={this.__checked} />;
+  }
+}
+
+export const $createTaskNode = (checked: boolean): TaskNode =>
+  $applyNodeReplacement(new TaskNode(checked));
+
+export const $isTaskNode = (node: LexicalNode | null | undefined): node is TaskNode =>
+  node instanceof TaskNode;
+
+/**
+ * Markdown that Write mode shows as text because it has no richer form for it:
+ * an HTML tag, an autolink, a reference label. Plain text is escaped on export,
+ * which would turn `<kbd>` into the characters of a tag; this is written back
+ * exactly as it was read.
+ */
+export class VerbatimNode extends TextNode {
+  static override getType(): string {
+    return "verbatim";
+  }
+
+  static override clone(node: VerbatimNode): VerbatimNode {
+    return new VerbatimNode(node.__text, node.__key);
+  }
+
+  static override importJSON(serialized: SerializedTextNode): VerbatimNode {
+    return $createVerbatimNode("").updateFromJSON(serialized);
+  }
+
+  /** Text typed at either edge is ordinary text, not more of the tag. */
+  override canInsertTextBefore(): boolean {
+    return false;
+  }
+
+  override canInsertTextAfter(): boolean {
+    return false;
+  }
+}
+
+export const $createVerbatimNode = (text: string): VerbatimNode =>
+  $applyNodeReplacement(new VerbatimNode(text));
+
+export const $isVerbatimNode = (node: LexicalNode | null | undefined): node is VerbatimNode =>
+  node instanceof VerbatimNode;
+
 /** One node set for the editor and for headless round-trips in tests. */
 export const WRITE_NODES = [
   HeadingNode,
@@ -126,4 +243,6 @@ export const WRITE_NODES = [
   TableCellNode,
   HorizontalRuleNode,
   ImageNode,
+  TaskNode,
+  VerbatimNode,
 ];

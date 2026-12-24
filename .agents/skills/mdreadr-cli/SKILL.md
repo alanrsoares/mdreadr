@@ -8,10 +8,10 @@ description: Run mdreadr dev, build, and toolchain commands (Electrobun, Vite, B
 ## Milestone gate (always)
 
 ```bash
-bun run check
+bun run qa
 ```
 
-Runs: `biome ci --error-on-warnings` → `tsc --noEmit` → `bun test`
+Runs: `biome ci --error-on-warnings` → `bun check` → `bun test`
 
 ## Daily development
 
@@ -64,7 +64,7 @@ bun run tersify       # apply
 bun run lint:fix      # required after tersify (Biome formatting)
 ```
 
-Config: [`biome.json`](../../biome.json) — strict recommended preset, warnings fail in `check`.
+Config: [`biome.json`](../../biome.json) — strict recommended preset, warnings fail in `qa`.
 
 ## Electrobun
 

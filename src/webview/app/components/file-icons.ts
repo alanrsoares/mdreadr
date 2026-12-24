@@ -1,26 +1,17 @@
-import iconsJson from "@iconify-json/vscode-icons/icons.json";
 import type { ComponentType, SVGProps } from "react";
 import { createElement } from "react";
+// Just the icons named below, copied out of the full set by
+// `bun run icons:files`: importing the set itself put all 3.8 MB of it in the
+// bundle the app has to parse before it can draw anything.
+import icons from "./file-icons.generated.json";
 import { pathFileName } from "./path-display.ts";
 
 export type FileIconComponent = ComponentType<SVGProps<SVGSVGElement>>;
 
-interface IconData {
-  body: string;
-  width?: number;
-  height?: number;
-}
+const createSvgIcon = (iconName: keyof typeof icons): FileIconComponent => {
+  const { body, width, height } = icons[iconName];
 
-const rawIcons = iconsJson.icons as Record<string, IconData>;
-const defaultWidth = iconsJson.width ?? 32;
-const defaultHeight = iconsJson.height ?? 32;
-
-const createSvgIcon = (iconName: string): FileIconComponent => {
-  const icon = rawIcons[iconName] ?? rawIcons["default-file"];
-  const width = icon?.width ?? defaultWidth;
-  const height = icon?.height ?? defaultHeight;
-  const body = icon?.body ?? "";
-
+  // biome-ignore lint/correctness/noComponentHookFactories: only called at module level, once per icon
   const SvgIcon: FileIconComponent = (props: SVGProps<SVGSVGElement>) =>
     createElement("svg", {
       viewBox: `0 0 ${width} ${height}`,

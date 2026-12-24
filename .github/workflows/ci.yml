@@ -41,7 +41,7 @@ jobs:
         run: bun run theme:build
 
       - name: Lint + typecheck + test
-        run: bun run check
+        run: bun run qa
 
       # Webview production bundle gate: catches Vite/module-resolution issues
       # that lint, typecheck, and tests all miss, without needing the

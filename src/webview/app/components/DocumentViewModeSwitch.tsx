@@ -2,7 +2,7 @@ import { Icon } from "@astryxdesign/core/Icon";
 import { SegmentedControl, SegmentedControlItem } from "@astryxdesign/core/SegmentedControl";
 import { Tooltip } from "@astryxdesign/core/Tooltip";
 import type { DocumentKind } from "@mdreadr/domain";
-import { CodeBracketIcon, EyeIcon, PencilSquareIcon } from "../icons.ts";
+import { PreviewIcon, SourceIcon, WriteIcon } from "../icons.tsx";
 
 export type DocumentViewMode = "preview" | "write" | "edit";
 
@@ -46,7 +46,7 @@ export function DocumentViewModeSwitch({
           label="Preview"
           isLabelHidden
           isDisabled={!canPreview}
-          icon={<Icon icon={EyeIcon} size="sm" />}
+          icon={<Icon icon={PreviewIcon} size="sm" />}
         />
       </Tooltip>
       <Tooltip content={canWrite ? "Write" : "No write mode: this file is not markdown"}>
@@ -55,7 +55,7 @@ export function DocumentViewModeSwitch({
           label="Write"
           isLabelHidden
           isDisabled={!canWrite}
-          icon={<Icon icon={PencilSquareIcon} size="sm" />}
+          icon={<Icon icon={WriteIcon} size="sm" />}
         />
       </Tooltip>
       <Tooltip content={canEdit ? "Edit source" : "No source to edit: this file is an image"}>
@@ -64,7 +64,7 @@ export function DocumentViewModeSwitch({
           label="Edit"
           isLabelHidden
           isDisabled={!canEdit}
-          icon={<Icon icon={CodeBracketIcon} size="sm" />}
+          icon={<Icon icon={SourceIcon} size="sm" />}
         />
       </Tooltip>
     </SegmentedControl>

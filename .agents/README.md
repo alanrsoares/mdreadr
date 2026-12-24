@@ -31,7 +31,7 @@ Read the skill whose triggers match your task:
 After any substantive change:
 
 ```bash
-bun run check
+bun run qa
 ```
 
 Do not claim work is complete until this passes.

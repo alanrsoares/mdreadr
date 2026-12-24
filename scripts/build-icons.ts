@@ -1,7 +1,10 @@
 /**
- * Renders the reader logo SVG into the icon.iconset folder electrobun's
- * macOS build consumes (converted to .icns via iconutil at build time),
- * plus a single icon.png for the Linux desktop entry.
+ * Renders the app icon into the icon.iconset folder electrobun's macOS build
+ * consumes (converted to .icns via iconutil at build time), plus a single
+ * icon.png for the Linux desktop entry.
+ *
+ * The artwork is drawn on Apple's 1024 template, so the tile already has the
+ * margin and the corner macOS expects and is rendered edge to edge.
  *
  * Usage: bun run scripts/build-icons.ts
  */
@@ -11,30 +14,21 @@ const SVG_PATH = "src/webview/app/assets/reader-logo.svg";
 const ICONSET_DIR = "icon.iconset";
 const LINUX_ICON = "icon.png";
 
-// macOS icons read better with breathing room: render the artwork at ~80%
-// of the canvas, centered, transparent background.
-const ARTWORK_RATIO = 0.8;
+/** At and below this many pixels the text on the pages turns to dirt, so the
+ *  icon is the open book alone. */
+const PLAIN_UP_TO = 32;
 
-// resvg rejects the file's iso-8859-1 XML declaration; the content is ASCII.
-const svg = (await Bun.file(SVG_PATH).text()).replace(/<\?xml[\s\S]*?\?>/, "").trimStart();
+const svg = await Bun.file(SVG_PATH).text();
+const plainSvg = svg.replace(/<g id="detail"[\s\S]*<\/g>(?=\s*<\/svg>)/, "");
+if (plainSvg === svg) throw new Error(`${SVG_PATH} has no "detail" group to leave out`);
 
-async function renderPng(size: number, outPath: string): Promise<void> {
-  const artworkSize = Math.round(size * ARTWORK_RATIO);
-  const rendered = new Resvg(svg, {
-    fitTo: { mode: "width", value: artworkSize },
-  }).render();
-
-  const offset = Math.round((size - rendered.width) / 2);
-  const art = rendered.asPng();
-
-  // Compose onto a transparent square canvas via a wrapper SVG so we don't
-  // need a raster graphics dependency.
-  const wrapper = `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}">
-    <image href="data:image/png;base64,${Buffer.from(art).toString("base64")}" x="${offset}" y="${Math.round((size - rendered.height) / 2)}" width="${rendered.width}" height="${rendered.height}"/>
-  </svg>`;
-  const composed = new Resvg(wrapper, { fitTo: { mode: "width", value: size } }).render();
-  await Bun.write(outPath, composed.asPng());
-}
+const renderPng = (size: number, outPath: string) =>
+  Bun.write(
+    outPath,
+    new Resvg(size <= PLAIN_UP_TO ? plainSvg : svg, { fitTo: { mode: "width", value: size } })
+      .render()
+      .asPng(),
+  );
 
 const sizes = [16, 32, 128, 256, 512];
 for (const size of sizes) {

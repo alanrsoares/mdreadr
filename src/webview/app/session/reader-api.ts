@@ -71,7 +71,6 @@ export type ReaderApi = {
 /** Extract a human message from an Eden Treaty error shape (moved from useMutationToast.errorMessage). */
 export function apiErrorMessage(error: unknown): string {
   if (!error) return "Something went wrong";
-  if (error instanceof Error) return error.message;
   if (typeof error === "string") return error;
 
   if (typeof error === "object") {
@@ -85,6 +84,8 @@ export function apiErrorMessage(error: unknown): string {
         if (typeof valObj.message === "string") return valObj.message;
       }
     }
+    // After `value`, not before: Eden's error is an Error whose own message is
+    // the answer's body cast to a string, "[object Object]".
     if (typeof anyError.error === "string") return anyError.error;
     if (typeof anyError.message === "string") return anyError.message;
   }
@@ -96,8 +97,9 @@ export function apiErrorMessage(error: unknown): string {
   }
 }
 
-/** Unwrap an Eden Treaty `{ data, error }` result: throws a normalized Error on `error`. */
-export function unwrap<T>(res: ApiResult<T>): T {
+/** The data of an Eden Treaty answer. Throws a normalized Error, which is how
+ *  TanStack Query is told about one. */
+export function dataOrThrow<T>(res: ApiResult<T>): T {
   if (res.error) throw new Error(apiErrorMessage(res.error));
   return res.data as T;
 }
@@ -121,32 +123,32 @@ const readOptionalPath = (value: unknown): string | null =>
 
 export const createTreatyReaderApi = (): ReaderApi => ({
   async getSession() {
-    return unwrap(await api.session.get());
+    return dataOrThrow(await api.session.get());
   },
   async getRecents() {
-    const data = unwrap(await api.documents.recent.get());
+    const data = dataOrThrow(await api.documents.recent.get());
     return readPaths(data);
   },
   async forgetRecent(path) {
-    const data = unwrap(await api.documents.recent.delete({ path }));
+    const data = dataOrThrow(await api.documents.recent.delete({ path }));
     return readPaths(data);
   },
   async getNotes() {
-    const data = unwrap(await api.notes.get());
+    const data = dataOrThrow(await api.notes.get());
     return data?.notes ?? [];
   },
   async openDocument(path) {
-    const data = unwrap(await api.documents.open.post({ path }));
+    const data = dataOrThrow(await api.documents.open.post({ path }));
     if (!data || "error" in data) throw new Error("Failed to open document");
     return data;
   },
   async createDocument(path, content) {
-    const data = unwrap(await api.documents.create.post({ path, content }));
+    const data = dataOrThrow(await api.documents.create.post({ path, content }));
     if (!data || "error" in data) throw new Error("Failed to save document");
     return data;
   },
   async pickPath(input) {
-    const data = unwrap(
+    const data = dataOrThrow(
       await api.dialogs.pick.post({
         mode: input.mode,
         filters: input.filters,
@@ -156,7 +158,7 @@ export const createTreatyReaderApi = (): ReaderApi => ({
     return readOptionalPath(data);
   },
   async createNote(input) {
-    unwrap(
+    dataOrThrow(
       await api.notes.post({
         anchor: input.anchor,
         body: input.body,
@@ -166,7 +168,7 @@ export const createTreatyReaderApi = (): ReaderApi => ({
     );
   },
   async addReply(noteId, body) {
-    const data = unwrap(
+    const data = dataOrThrow(
       await api.notes({ id: noteId }).replies.post({
         body,
         author: { kind: "human" },
@@ -176,26 +178,26 @@ export const createTreatyReaderApi = (): ReaderApi => ({
     return data.note;
   },
   async setNoteStatus(noteId, status) {
-    const data = unwrap(await api.notes({ id: noteId }).status.patch({ status }));
+    const data = dataOrThrow(await api.notes({ id: noteId }).status.patch({ status }));
     if (!data || "error" in data) throw new Error("Failed to update note status");
     return data.note;
   },
   async deleteNote(noteId) {
-    const data = unwrap(await api.notes({ id: noteId }).delete());
+    const data = dataOrThrow(await api.notes({ id: noteId }).delete());
     if (!data || "error" in data) throw new Error("Failed to delete note");
   },
   async getSuggestions() {
-    const data = unwrap(await api.suggestions.get());
+    const data = dataOrThrow(await api.suggestions.get());
     if (!data || "error" in data) throw new Error("Failed to load suggestions");
     return data.suggestions;
   },
   async setSuggestionStatus(suggestionId, status) {
-    const data = unwrap(await api.suggestions({ id: suggestionId }).status.patch({ status }));
+    const data = dataOrThrow(await api.suggestions({ id: suggestionId }).status.patch({ status }));
     if (!data || "error" in data) throw new Error("Failed to update suggestion status");
     return data.suggestion;
   },
   async saveNotes(input) {
-    unwrap(
+    dataOrThrow(
       await api.notes.save.post({
         path: input.path,
         notes: input.notes,
@@ -204,7 +206,7 @@ export const createTreatyReaderApi = (): ReaderApi => ({
     );
   },
   async loadNotes(path) {
-    const data = unwrap(await api.notes.load.post({ path }));
+    const data = dataOrThrow(await api.notes.load.post({ path }));
     if (!data || "error" in data) throw new Error("Failed to load notes");
     return {
       notes: data.notes,
@@ -213,37 +215,34 @@ export const createTreatyReaderApi = (): ReaderApi => ({
     };
   },
   async saveDocument(path, content) {
-    unwrap(await api.documents.save.post({ path, content }));
+    dataOrThrow(await api.documents.save.post({ path, content }));
   },
   async getTabs() {
-    const data = unwrap(await api.documents.tabs.get());
+    const data = dataOrThrow(await api.documents.tabs.get());
     return data;
   },
   async activateTab(id) {
-    // Eden Treaty joins path params with "/" but never URL-encodes them, so a
-    // tab id containing slashes (it's a resolved filesystem path) must be
-    // pre-encoded into a single path segment ourselves.
-    const data = unwrap(await api.documents.tabs({ id: encodeURIComponent(id) }).activate.post());
+    const data = dataOrThrow(await api.documents.tabs.activate.post({ id }));
     if (!data || "error" in data) throw new Error("Failed to activate tab");
     return data;
   },
   async closeTab(id) {
-    const data = unwrap(await api.documents.tabs({ id: encodeURIComponent(id) }).close.post());
+    const data = dataOrThrow(await api.documents.tabs.close.post({ id }));
     return data;
   },
   async getUpdateStatus() {
-    const data = unwrap(await api.updates.status.get());
+    const data = dataOrThrow(await api.updates.status.get());
     return data as AppUpdateState;
   },
   async checkForUpdates() {
-    const data = unwrap(await api.updates.check.post());
+    const data = dataOrThrow(await api.updates.check.post());
     return data as AppUpdateState;
   },
   async downloadUpdate() {
-    unwrap(await api.updates.download.post());
+    dataOrThrow(await api.updates.download.post());
   },
   async applyUpdate() {
-    unwrap(await api.updates.apply.post());
+    dataOrThrow(await api.updates.apply.post());
   },
   log(message) {
     void api.log.post({ message }).catch(() => {});

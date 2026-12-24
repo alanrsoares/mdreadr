@@ -15,13 +15,7 @@ import {
   useRef,
   useState,
 } from "react";
-import {
-  ChatBubbleBottomCenterTextIcon,
-  CodeBracketIcon,
-  LinkIcon,
-  ListBulletIcon,
-  QueueListIcon,
-} from "../icons.ts";
+import { BulletListIcon, LinkIcon, NumberedListIcon, QuoteIcon, SourceIcon } from "../icons.tsx";
 import {
   closesTheEditor,
   type EditorIntent,
@@ -72,14 +66,6 @@ const SOURCE_TYPOGRAPHY: Record<"heading" | "mono", CSSProperties> = {
 
 const isMonospaceKind = (kind: BlockAnchor["kind"]): boolean => kind === "code" || kind === "table";
 
-/** The heading level, read off the source's own `#` run. `.reader-flow` gives a
- *  rendered heading its top gap by tag name, and the editor is a `section`, so
- *  the CSS needs the level to reproduce that gap and hold the block still. */
-const headingLevelOf = (source: string): string | undefined => {
-  const hashes = /^(#{1,6})\s/.exec(source);
-  return hashes ? String(hashes[1]?.length) : undefined;
-};
-
 /** How long the "press Escape again" arming lasts before it forgets. */
 const DISCARD_ARM_MS = 4_000;
 
@@ -95,17 +81,17 @@ const ESCAPE: Keystroke = {
 /** What each tool is drawn as. Kept here rather than beside the transform it
  *  runs: the keyboard contract in `inline-edit-keys.ts` has no use for a node. */
 const TOOL_GLYPHS: Record<EditorToolId, ReactNode> = {
-  bold: <span className="font-bold text-xs leading-none">B</span>,
-  italic: <span className="font-serif text-xs italic leading-none">I</span>,
-  code: <Icon icon={CodeBracketIcon} size="sm" />,
+  bold: <span className="text-xs leading-none font-bold">B</span>,
+  italic: <span className="font-serif text-xs leading-none italic">I</span>,
+  code: <Icon icon={SourceIcon} size="sm" />,
   strike: <span className="text-xs leading-none line-through">S</span>,
   link: <Icon icon={LinkIcon} size="sm" />,
-  quote: <Icon icon={ChatBubbleBottomCenterTextIcon} size="sm" />,
-  bullet: <Icon icon={ListBulletIcon} size="sm" />,
-  ordered: <Icon icon={QueueListIcon} size="sm" />,
-  "heading-1": <span className="font-bold text-[11px] leading-none">H1</span>,
-  "heading-2": <span className="font-bold text-[11px] leading-none">H2</span>,
-  "heading-3": <span className="font-bold text-[11px] leading-none">H3</span>,
+  quote: <Icon icon={QuoteIcon} size="sm" />,
+  bullet: <Icon icon={BulletListIcon} size="sm" />,
+  ordered: <Icon icon={NumberedListIcon} size="sm" />,
+  "heading-1": <span className="text-[11px] leading-none font-bold">H1</span>,
+  "heading-2": <span className="text-[11px] leading-none font-bold">H2</span>,
+  "heading-3": <span className="text-[11px] leading-none font-bold">H3</span>,
 };
 
 export function InlineBlockEditor({
@@ -285,7 +271,6 @@ export function InlineBlockEditor({
     <section
       className="reader-block-edit"
       data-kind={anchor.kind}
-      data-level={anchor.kind === "heading" ? headingLevelOf(initialValue) : undefined}
       data-measure={isMono ? "full" : "capped"}
       aria-label={`Editing ${subject} source`}
       onKeyDown={handleKeyDown}

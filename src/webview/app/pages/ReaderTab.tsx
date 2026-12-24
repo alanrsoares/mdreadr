@@ -15,6 +15,7 @@ import {
   forwardRef,
   memo,
   useCallback,
+  useDeferredValue,
   useEffect,
   useImperativeHandle,
   useMemo,
@@ -41,7 +42,6 @@ import { ApplyInlineEditProvider } from "../session/inline-edit-context.tsx";
 import { takeFragment } from "../session/pending-fragment.ts";
 import type { ReaderApi } from "../session/reader-api.ts";
 import { useReaderSession } from "../session/useReaderSession.ts";
-import { writeHeadingIndex } from "../write/outline.ts";
 import { ReaderTabShell } from "./ReaderTabShell.tsx";
 import { readerPageContainer } from "./reader-page-container.ts";
 
@@ -280,9 +280,12 @@ const ReaderTabInner = forwardRef<ReaderTabHandle, ReaderTabProps>(function Read
   // comment, and an outline built from those is noise.
   // Write shows the Draft too, so its outline follows the Draft.
   const isDraftView = isEditing || (kind === "markdown" && documentViewMode === "write");
+  // Deferred: the outline may trail the text by a frame, a keystroke may not
+  // wait for the outline.
+  const outlineSource = useDeferredValue(isDraftView ? editorValue : content);
   const toc = useMemo(
-    () => (kind === "markdown" ? extractHeadings(isDraftView ? editorValue : content) : []),
-    [kind, isDraftView, editorValue, content],
+    () => (kind === "markdown" ? extractHeadings(outlineSource) : []),
+    [kind, outlineSource],
   );
 
   // The DOM scroll spy inside TocSidebar has no heading elements to watch in
@@ -301,16 +304,21 @@ const ReaderTabInner = forwardRef<ReaderTabHandle, ReaderTabProps>(function Read
   }, []);
 
   // Write renders headings without the reader's anchor ids, so an outline entry
-  // is found by its position among the headings, minus `#` lines inside fences.
+  // is found by its position among the headings.
+  const findHeadingInWrite = useCallback(
+    (_item: unknown, index: number) =>
+      writeRef.current?.querySelectorAll("h1, h2, h3, h4, h5, h6")[index],
+    [],
+  );
+
   const onSelectHeadingInWrite = useCallback(
     (entry: TocEntry) => {
-      const headings = writeRef.current?.querySelectorAll<HTMLElement>("h1, h2, h3, h4, h5, h6");
-      headings?.[writeHeadingIndex(editorValue, toc, entry)]?.scrollIntoView({
+      findHeadingInWrite(entry, toc.indexOf(entry))?.scrollIntoView({
         block: "start",
         behavior: "smooth",
       });
     },
-    [toc, editorValue],
+    [toc, findHeadingInWrite],
   );
 
   const onScrollToAnchor = useCallback(
@@ -399,7 +407,6 @@ const ReaderTabInner = forwardRef<ReaderTabHandle, ReaderTabProps>(function Read
       mainRef={readerMainRef}
       drop={drop}
       isDragOver={isDragOver}
-      isNotesPending={Boolean(pendingAnchor)}
       outline={
         <TocSidebar
           entries={toc}
@@ -413,6 +420,7 @@ const ReaderTabInner = forwardRef<ReaderTabHandle, ReaderTabProps>(function Read
                 : undefined
           }
           activeId={editorActiveHeadingId}
+          findHeading={documentViewMode === "write" ? findHeadingInWrite : undefined}
         />
       }
       notes={
@@ -449,6 +457,7 @@ const ReaderTabInner = forwardRef<ReaderTabHandle, ReaderTabProps>(function Read
         <DocumentView
           key={tabId}
           content={editorValue}
+          savedContent={content}
           documentPath={documentPath}
           kind={kind}
           notes={notes}

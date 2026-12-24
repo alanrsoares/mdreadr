@@ -90,6 +90,7 @@ export function UnsavedReaderTab({
       <ApplyInlineEditProvider apply={applyInlineEdit}>
         <DocumentView
           content={text}
+          savedContent={initialContent}
           notes={[]}
           isActive={isActive}
           viewMode={documentViewMode}

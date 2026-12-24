@@ -35,8 +35,9 @@ export function McpSettingsButton({ onClick }: McpSettingsButtonProps) {
     <div className="relative">
       <IconButton
         label="MCP settings"
-        tooltip={`MCP settings — ${status}`}
+        tooltip={`MCP settings: ${status}`}
         variant="ghost"
+        size="sm"
         icon={<Icon icon={McpIcon} size="sm" />}
         onClick={onClick}
       />

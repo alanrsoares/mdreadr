@@ -7,6 +7,37 @@ body,
   background: var(--reader-paper-bg);
 }
 
+/* The window bar is the title bar on a Mac: the traffic lights sit in it. */
+:root[data-platform="mac"] .reader-window-bar {
+  padding-inline-start: 5rem;
+}
+
+/* A Mac keeps the arrow over its controls; the hand belongs to links. */
+:root[data-platform="mac"]
+  :is(button, summary, [role="tab"], [role="radio"], [role="menuitem"], [role="option"], label) {
+  cursor: default;
+}
+
+::selection {
+  background: color-mix(in srgb, var(--color-accent) 30%, transparent);
+}
+
+/* The toolbar's hairline marks text passing under it, so at the top of a
+   Document, where nothing does, there is none. */
+@supports (animation-timeline: scroll()) {
+  @keyframes reader-chrome-edge {
+    from {
+      border-color: transparent;
+    }
+  }
+
+  .reader-document-chrome {
+    animation: reader-chrome-edge linear both;
+    animation-timeline: scroll(nearest);
+    animation-range: 0 1.5rem;
+  }
+}
+
 .sr-only {
   border: 0;
   clip: rect(0, 0, 0, 0);
@@ -26,7 +57,7 @@ body,
 .reader-prose blockquote,
 .reader-prose td,
 .reader-prose th,
-.reader-prose div:not(.reader-kbd) {
+.reader-prose div:not(.reader-kbd, pre *) {
   font-family: var(--reader-prose-family);
 }
 
@@ -59,11 +90,17 @@ body,
   margin-block: 0;
 }
 
-.reader-prose .reader-flow > :is(h1, h2, h3) {
+/* On the block's own wrapper, which holds the heading and its inline editor
+   alike, so opening the editor cannot change the gap above it. */
+.reader-prose
+  .reader-flow
+  > :is([data-heading-level="1"], [data-heading-level="2"], [data-heading-level="3"]) {
   margin-block-start: var(--reader-heading-major-gap);
 }
 
-.reader-prose .reader-flow > :is(h4, h5, h6) {
+.reader-prose
+  .reader-flow
+  > :is([data-heading-level="4"], [data-heading-level="5"], [data-heading-level="6"]) {
   margin-block-start: var(--reader-heading-minor-gap);
 }
 
@@ -73,18 +110,6 @@ body,
 
 .reader-prose :is(h1, h2, h3, h4, h5, h6) {
   scroll-margin-top: 5rem;
-}
-
-.reader-app-logo {
-  display: block;
-  flex-shrink: 0;
-  border-radius: var(--radius-inner);
-  margin-inline: auto;
-  transition: transform var(--duration-fast) var(--ease-standard);
-}
-
-.reader-app-logo:hover {
-  transform: scale(1.04);
 }
 
 @keyframes reader-composer-pulse {
@@ -165,14 +190,6 @@ body,
 
 .reader-reveal {
   animation: reader-reveal var(--duration-fast) var(--ease-standard) both;
-}
-
-.reader-notes-panel {
-  transition: box-shadow var(--duration-fast) var(--ease-standard);
-}
-
-.reader-notes-panel[data-pending="true"] {
-  box-shadow: inset 3px 0 0 0 var(--color-text-accent);
 }
 
 .reader-main-drop-overlay {
@@ -284,8 +301,16 @@ body,
   font-weight: var(--font-weight-semibold);
 }
 
+/* Rows are what a reader follows, so only rows get a rule: a full grid boxes in
+   every number and competes with the text. */
 .reader-prose table {
+  border: none;
   font-size: 0.9em;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+.reader-prose :is(th, td) {
+  border-inline-width: 0;
 }
 
 .reader-prose .reader-badge-link {
@@ -337,14 +362,6 @@ body,
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .reader-app-logo {
-    transition: none;
-  }
-
-  .reader-app-logo:hover {
-    transform: none;
-  }
-
   .reader-enter,
   .reader-note-enter,
   .reader-sheet-enter,
@@ -363,17 +380,6 @@ body,
     opacity: 1;
     transform: none;
     transition: none;
-  }
-
-  .reader-pin-button,
-  .reader-edit-button {
-    transform: none;
-    transition: opacity var(--duration-fast) var(--ease-standard);
-  }
-
-  .reader-pin-button:active,
-  .reader-edit-button:active {
-    transform: none;
   }
 
   .reader-block-edit,
@@ -426,50 +432,7 @@ body,
   gap: 0.25rem;
 }
 
-.reader-pin-button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-inner);
-  background: var(--reader-paper-bg);
-  color: var(--color-text-secondary);
-  cursor: pointer;
-  line-height: 0;
-  opacity: 0;
-  padding: 0.25rem;
-  transform: scale(0.92);
-  transition:
-    opacity var(--duration-fast) var(--ease-standard),
-    transform var(--duration-fast) var(--ease-standard),
-    border-color var(--duration-fast) var(--ease-standard),
-    color var(--duration-fast) var(--ease-standard),
-    background-color var(--duration-fast) var(--ease-standard);
-}
-
-.group\/pin:hover .reader-pin-button,
-.group\/pin:focus-within .reader-pin-button,
-.reader-pin-button:focus-visible {
-  opacity: 1;
-  transform: scale(1);
-}
-
-.reader-pin-button:focus-visible,
-.reader-edit-button:focus-visible {
-  outline: 2px solid var(--color-text-accent);
-  outline-offset: 2px;
-}
-
-.reader-pin-button:hover {
-  border-color: var(--color-text-accent);
-  color: var(--color-text-accent);
-  background: color-mix(in srgb, var(--color-accent) 12%, var(--reader-paper-bg));
-}
-
-.reader-pin-button:active {
-  transform: scale(0.94);
-}
-
+.reader-pin-button,
 .reader-edit-button {
   display: inline-flex;
   align-items: center;
@@ -491,21 +454,46 @@ body,
     background-color var(--duration-fast) var(--ease-standard);
 }
 
-.group\/pin:hover .reader-edit-button,
-.group\/pin:focus-within .reader-edit-button,
-.reader-edit-button:focus-visible {
+/* `:where` keeps this reveal at the button's own weight, so that the states
+   below it, `:active` above all, can still win while the block is hovered. */
+:where(.group\/pin:hover, .group\/pin:focus-within) :is(.reader-pin-button, .reader-edit-button) {
   opacity: 1;
   transform: scale(1);
 }
 
+.reader-pin-button:focus-visible,
+.reader-edit-button:focus-visible {
+  opacity: 1;
+  transform: scale(1);
+  outline: 2px solid var(--color-text-accent);
+  outline-offset: 2px;
+}
+
+.reader-pin-button:hover,
 .reader-edit-button:hover {
   border-color: var(--color-text-accent);
   color: var(--color-text-accent);
   background: color-mix(in srgb, var(--color-accent) 12%, var(--reader-paper-bg));
 }
 
+.reader-pin-button:active,
 .reader-edit-button:active {
   transform: scale(0.94);
+}
+
+/* After the rules it overrides: a media query adds no weight of its own. */
+@media (prefers-reduced-motion: reduce) {
+  .reader-pin-button,
+  .reader-edit-button,
+  .reader-pin-button:is(:focus-visible, :active),
+  .reader-edit-button:is(:focus-visible, :active) {
+    transform: none;
+    transition: opacity var(--duration-fast) var(--ease-standard);
+  }
+
+  :where(.group\/pin:hover, .group\/pin:focus-within) :is(.reader-pin-button, .reader-edit-button) {
+    transform: none;
+  }
 }
 
 /* Inline block editing. The source replaces the rendered block on the same
@@ -548,25 +536,9 @@ body,
    .reader-flow > *` resets `margin-block` to 0 and outranks it, which would
    leave the padding free to push the block down by its own height. The ring
    grows upward into the gap instead, so the reader still gets the breathing
-   room and the text they pointed at still does not move. The heading rules
-   below are more specific again, and subtract the same amount. */
+   room and the text they pointed at still does not move. */
 .reader-prose .reader-flow > .reader-block-edit {
   margin-block-start: calc(-1 * var(--reader-block-edit-pad-block));
-}
-
-/* The rendered heading carried a `margin-block-start` from `.reader-flow`; the
-   editor is a `section`, so without this the block jumps up by the heading gap
-   the moment it is edited. Level comes off the source's own `#` run. */
-.reader-prose
-  .reader-flow
-  > .reader-block-edit:not(:first-child):is([data-level="1"], [data-level="2"], [data-level="3"]) {
-  margin-block-start: calc(var(--reader-heading-major-gap) - var(--reader-block-edit-pad-block));
-}
-
-.reader-prose
-  .reader-flow
-  > .reader-block-edit:not(:first-child):is([data-level="4"], [data-level="5"], [data-level="6"]) {
-  margin-block-start: calc(var(--reader-heading-minor-gap) - var(--reader-block-edit-pad-block));
 }
 
 /* A wrapper around CodeMirror now, not the input itself: it must contribute

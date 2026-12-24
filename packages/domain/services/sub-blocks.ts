@@ -21,11 +21,11 @@ import type { BlockAnchor } from "../schemas/index.ts";
 import {
   type BlockSourceRange,
   findBlockRange,
-  inlineToText,
   type ListNode,
   type ResolveBlockTextOptions,
 } from "./anchors.ts";
 import { truncateAnchorLabel } from "./markdown.ts";
+import { inlineToText } from "./parse.ts";
 
 /** One editable region inside a block, addressed by position within it. */
 export type SubBlockTarget =

@@ -95,7 +95,8 @@ describe("createDocumentSession", () => {
     const listener = registered.at(-1)?.listener;
     if (!listener) throw new Error("test bug: watcher listener was not registered");
     listener("change");
-    await flushMicrotasks();
+    // The listener reads the file, which takes as long as the disk takes.
+    while (fired.length === 0) await Bun.sleep(1);
 
     expect(fired).toEqual(["changed"]);
     expect(store.snapshot().documentContent).toBe("updated");

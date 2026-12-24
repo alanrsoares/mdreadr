@@ -1,6 +1,6 @@
 ---
 name: mdreadr-check
-description: Verify mdreadr changes with bun run check and targeted tests. Use after implementing a feature, before commit, or when user asks to QA or verify work.
+description: Verify mdreadr changes with bun run qa and targeted tests. Use after implementing a feature, before commit, or when user asks to QA or verify work.
 ---
 
 # mdreadr verification
@@ -8,7 +8,7 @@ description: Verify mdreadr changes with bun run check and targeted tests. Use a
 ## Milestone command
 
 ```bash
-bun run check
+bun run qa
 ```
 
 Equivalent to:
@@ -23,10 +23,10 @@ Equivalent to:
 
 | Change touched | Minimum |
 |----------------|---------|
-| `packages/domain/*` | `bun test packages/domain` + `bun run check` |
-| `packages/api/*` | `bun test packages/api` + `bun run check` |
-| `src/webview/*` | `bun run lint` + typecheck + `bun run check` |
-| `biome.json` / scripts | full `bun run check` |
+| `packages/domain/*` | `bun test packages/domain` + `bun run qa` |
+| `packages/api/*` | `bun test packages/api` + `bun run qa` |
+| `src/webview/*` | `bun run lint` + typecheck + `bun run qa` |
+| `biome.json` / scripts | full `bun run qa` |
 
 ## Report format
 
@@ -42,7 +42,7 @@ On failure, lead with the first error line.
 
 ## Manual smoke (UI-visible changes)
 
-`bun run check` does not prove rendering. For markdown/UI work:
+`bun run qa` does not prove rendering. For markdown/UI work:
 
 ```bash
 bun run dev:hmr

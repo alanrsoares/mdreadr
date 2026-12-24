@@ -1,22 +1,14 @@
-import { Badge } from "@astryxdesign/core/Badge";
-import { HStack } from "@astryxdesign/core/HStack";
 import { MoreMenu } from "@astryxdesign/core/MoreMenu";
-import {
-  SideNav,
-  SideNavCollapseButton,
-  SideNavItem,
-  SideNavSection,
-  useSideNavCollapse,
-} from "@astryxdesign/core/SideNav";
+import { SideNav, SideNavItem, SideNavSection } from "@astryxdesign/core/SideNav";
+import { Text } from "@astryxdesign/core/Text";
 import { Tooltip } from "@astryxdesign/core/Tooltip";
 import { useMemo, useRef } from "react";
 import packageJson from "../../../../package.json";
 import { useCopy } from "../hooks/useCopy.ts";
-import { DocumentTextIcon } from "../icons.ts";
+import { DocumentIcon } from "../icons.tsx";
 import { RecentItemActions, RecentItemRow } from "../ui/layout.tsx";
-import { fileIcon } from "./file-icons.ts";
+import { fileGlyph } from "./FileGlyph.tsx";
 import { formatDisplayPath, formatRecentMenuLabels, pathFileName } from "./path-display.ts";
-import { useRecentsSidebar } from "./RecentsSidebarContext.tsx";
 
 type RecentSideNavItemProps = {
   path: string;
@@ -37,16 +29,14 @@ function RecentSideNavItem({
   onOpen,
   onForget,
 }: RecentSideNavItemProps) {
-  const { isCollapsed } = useSideNavCollapse();
   const copy = useCopy();
   const anchorRef = useRef<HTMLDivElement>(null);
-  const itemLabel = isCollapsed ? displayPath : menuLabel;
-  const icon = fileIcon(path);
+  const icon = fileGlyph(path);
 
   return (
     <RecentItemRow ref={anchorRef}>
       <SideNavItem
-        label={itemLabel}
+        label={menuLabel}
         icon={icon}
         selectedIcon={icon}
         // Reading a file off disk is the one part of opening we can't make
@@ -54,46 +44,29 @@ function RecentSideNavItem({
         // leaving the click looking dropped until the document lands.
         isSelected={isSelected || isOpening}
         onClick={onOpen}
-        // Collapsed, the rail is icon-width: there is nowhere to put the menu,
-        // and the row's own tooltip is already doing the explaining.
         actions={
-          isCollapsed ? undefined : (
-            <RecentItemActions>
-              <MoreMenu
-                label={`Actions for ${menuLabel}`}
-                size="sm"
-                alignment="end"
-                items={[
-                  { label: "Copy path", onClick: () => void copy(path, "Path") },
-                  { type: "divider" },
-                  {
-                    label: "Remove from recents",
-                    variant: "destructive",
-                    onClick: onForget,
-                  },
-                ]}
-              />
-            </RecentItemActions>
-          )
+          <RecentItemActions>
+            <MoreMenu
+              label={`Actions for ${menuLabel}`}
+              size="sm"
+              alignment="end"
+              items={[
+                { label: "Copy path", onClick: () => void copy(path, "Path") },
+                { type: "divider" },
+                {
+                  label: "Remove from recents",
+                  variant: "destructive",
+                  onClick: onForget,
+                },
+              ]}
+            />
+          </RecentItemActions>
         }
       />
-      {/* Collapsed, the row is icon-width and its label is gone from the
-          screen, so the tooltip is the only thing naming the file. */}
-      {isCollapsed || displayPath !== menuLabel ? (
+      {displayPath !== menuLabel ? (
         <Tooltip content={displayPath} placement="end" alignment="start" anchorRef={anchorRef} />
       ) : null}
     </RecentItemRow>
-  );
-}
-
-function RecentsSidebarFooter() {
-  const { isCollapsed } = useSideNavCollapse();
-
-  return (
-    <HStack className="w-full" hAlign={isCollapsed ? "center" : "between"} vAlign="center">
-      <SideNavCollapseButton />
-      {isCollapsed ? null : <Badge label={`v${packageJson.version}`} />}
-    </HStack>
   );
 }
 
@@ -115,8 +88,6 @@ export function RecentsSidebar({
   onOpen,
   onForget,
 }: RecentsSidebarProps) {
-  const { isCollapsed, setCollapsed } = useRecentsSidebar();
-
   const menuLabels = useMemo(() => formatRecentMenuLabels(paths), [paths]);
   const displayPaths = useMemo(
     () => new Map(paths.map((path) => [path, formatDisplayPath(path, homeDirectory)])),
@@ -125,22 +96,21 @@ export function RecentsSidebar({
 
   return (
     <SideNav
-      collapsible={{
-        isCollapsed,
-        onCollapsedChange: setCollapsed,
-        hasButton: false,
-      }}
       resizable={{
         autoSaveId: "mdreadr-recents-sidebar",
-        defaultWidth: 260,
+        defaultWidth: 240,
         minWidth: 200,
         maxWidth: 360,
       }}
-      footerIcons={<RecentsSidebarFooter />}
+      footerIcons={
+        <Text type="supporting" size="xsm">
+          mdreadr {packageJson.version}
+        </Text>
+      }
     >
       <SideNavSection title="Recents">
         {paths.length === 0 ? (
-          <SideNavItem label="No recent files" icon={DocumentTextIcon} isDisabled />
+          <SideNavItem label="No recent files" icon={DocumentIcon} isDisabled />
         ) : (
           paths.map((path) => {
             const { menuLabel } = menuLabels.get(path) ?? {

@@ -10,9 +10,9 @@ import { StatusDot } from "@astryxdesign/core/StatusDot";
 import { Text } from "@astryxdesign/core/Text";
 import { VStack } from "@astryxdesign/core/VStack";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowPathIcon, CodeBracketIcon, CommandLineIcon, ShieldCheckIcon } from "../icons.ts";
+import { AgentIcon, RefreshIcon, SourceIcon } from "../icons.tsx";
 import { ReaderCodeBlock } from "../markdown/code-block.tsx";
-import { unwrap } from "../session/reader-api.ts";
+import { dataOrThrow } from "../session/reader-api.ts";
 import { useMcpClients } from "../session/useMcpClients.ts";
 import { api } from "../treaty.ts";
 
@@ -44,7 +44,7 @@ export function McpSettingsDialog({ isOpen, onOpenChange }: McpSettingsDialogPro
   const connection = useQuery({
     queryKey: ["mcp-connection"],
     queryFn: async () => {
-      const data = unwrap(await api.mcp.connection.get());
+      const data = dataOrThrow(await api.mcp.connection.get());
       if ("error" in data) throw new Error(data.error);
       return data;
     },
@@ -56,7 +56,7 @@ export function McpSettingsDialog({ isOpen, onOpenChange }: McpSettingsDialogPro
 
   const revoke = useMutation({
     mutationFn: async () => {
-      const data = unwrap(await api.mcp.connection.revoke.post());
+      const data = dataOrThrow(await api.mcp.connection.revoke.post());
       if ("error" in data) throw new Error(data.error);
       return data;
     },
@@ -107,11 +107,7 @@ export function McpSettingsDialog({ isOpen, onOpenChange }: McpSettingsDialogPro
                   127.0.0.1
                 </Text>
               </HStack>
-              <Badge
-                variant="success"
-                label="Persists across restarts"
-                icon={<Icon icon={ShieldCheckIcon} size="xsm" />}
-              />
+              <Text type="supporting">Token survives restarts</Text>
             </HStack>
           </Section>
 
@@ -156,7 +152,7 @@ export function McpSettingsDialog({ isOpen, onOpenChange }: McpSettingsDialogPro
           <Section padding={5} dividers={["bottom"]}>
             <VStack gap={3}>
               <HStack gap={2} vAlign="center">
-                <Icon icon={CommandLineIcon} size="sm" color="secondary" />
+                <Icon icon={AgentIcon} size="sm" color="secondary" />
                 <Text type="label">Claude Code</Text>
               </HStack>
               <ReaderCodeBlock
@@ -172,7 +168,7 @@ export function McpSettingsDialog({ isOpen, onOpenChange }: McpSettingsDialogPro
           <Section padding={5} dividers={["bottom"]}>
             <VStack gap={3}>
               <HStack gap={2} vAlign="center">
-                <Icon icon={CodeBracketIcon} size="sm" color="secondary" />
+                <Icon icon={SourceIcon} size="sm" color="secondary" />
                 <Text type="label">Claude Desktop / Cursor / other JSON-config clients</Text>
               </HStack>
               <ReaderCodeBlock
@@ -189,13 +185,13 @@ export function McpSettingsDialog({ isOpen, onOpenChange }: McpSettingsDialogPro
             <VStack gap={3}>
               <HStack gap={2} vAlign="center">
                 <Button
-                  label="Revoke & regenerate"
+                  label="New token"
                   variant="secondary"
-                  icon={<Icon icon={ArrowPathIcon} size="sm" />}
+                  icon={<Icon icon={RefreshIcon} size="sm" />}
                   isLoading={revoke.isPending}
                   onClick={() => revoke.mutate()}
                 />
-                <Text type="supporting">Invalidates every client using this token.</Text>
+                <Text type="supporting">Disconnects every client that uses this one.</Text>
               </HStack>
               {revoke.isError && <Banner status="error" title="Could not revoke token" />}
             </VStack>

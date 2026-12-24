@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { type DiagramPalette, mermaidThemeVariables } from "./diagram-palette.ts";
+import { type DiagramPalette, d2ThemeOverrides, mermaidThemeVariables } from "./diagram-palette.ts";
 
 /** A palette whose every part is a different colour, so a variable given the
  *  wrong part of it is visible as the wrong colour rather than a coincidence. */
@@ -18,7 +18,7 @@ const palette: DiagramPalette = {
   criticalFill: "rgb(12, 12, 12)",
   criticalBorder: "rgb(13, 13, 13)",
   accentText: "rgb(14, 14, 14)",
-  fontFamily: "Figtree, sans-serif",
+  fontFamily: "system-ui, sans-serif",
 };
 
 const variables = mermaidThemeVariables(palette);
@@ -190,5 +190,15 @@ describe("what mermaid is left to decide", () => {
   test("a pie slice keeps its own fill but is outlined in something visible", () => {
     expect(variables.pieStrokeColor).toBe(palette.nodeBorder);
     expect(variables.pieOuterStrokeColor).toBe(palette.nodeBorder);
+  });
+});
+
+describe("d2ThemeOverrides", () => {
+  test("speaks hex, the only colour d2 accepts, and drops transparency", () => {
+    const overrides = d2ThemeOverrides({ ...palette, line: "rgba(255, 240, 16, 0.1)" });
+    expect(overrides.n1).toBe("#050505");
+    expect(overrides.n7).toBe("#010101");
+    expect(overrides.b1).toBe("#fff010");
+    for (const colour of Object.values(overrides)) expect(colour).toMatch(/^#[0-9a-f]{6}$/);
   });
 });

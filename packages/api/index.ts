@@ -1,5 +1,4 @@
-import { mkdir, readFile, writeFile } from "node:fs/promises";
-import { homedir } from "node:os";
+import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { cors } from "@elysiajs/cors";
 import { match } from "@onrails/pattern";
@@ -31,10 +30,12 @@ import {
   PickFileBodySchema,
   SaveDocumentBodySchema,
   SaveNotesBodySchema,
+  TabBodySchema,
   UpdateNoteStatusBodySchema,
   UpdateSuggestionStatusBodySchema,
 } from "../domain/schemas/index.ts";
 import { isAgentAuthorized, isWebviewAuthorized, revokeAgentToken, sessionTokens } from "./auth.ts";
+import { configFilePath, ensureConfigDir, homeDir } from "./config-paths.ts";
 import { DEFAULT_API_PORT } from "./default-port.ts";
 import { documentSession } from "./document-session.ts";
 import {
@@ -236,20 +237,30 @@ export const app = new Elysia()
     tabs: sessionStore.listTabs(),
     activeId: sessionStore.activeTabId,
   }))
-  .post("/documents/tabs/:id/activate", ({ params, set }) => {
-    const exists = sessionStore.listTabs().some((tab) => tab.id === params.id);
-    if (!exists) {
-      set.status = 404;
-      return { error: `Tab not found: ${params.id}`, code: "TabNotFound" };
-    }
-    sessionStore.activateTab(params.id);
-    documentSession.persistTabs();
-    return sessionStore.snapshot();
-  })
-  .post("/documents/tabs/:id/close", ({ params }) => {
-    documentSession.closeTab(params.id);
-    return { tabs: sessionStore.listTabs(), activeId: sessionStore.activeTabId };
-  })
+  // A tab's id is its file path, so it travels in the body: how much of an
+  // encoded path a router decodes in a URL segment is the router's own business.
+  .post(
+    "/documents/tabs/activate",
+    ({ body, set }) => {
+      const exists = sessionStore.listTabs().some((tab) => tab.id === body.id);
+      if (!exists) {
+        set.status = 404;
+        return { error: `Tab not found: ${body.id}`, code: "TabNotFound" };
+      }
+      sessionStore.activateTab(body.id);
+      documentSession.persistTabs();
+      return sessionStore.snapshot();
+    },
+    { body: TabBodySchema },
+  )
+  .post(
+    "/documents/tabs/close",
+    ({ body }) => {
+      documentSession.closeTab(body.id);
+      return { tabs: sessionStore.listTabs(), activeId: sessionStore.activeTabId };
+    },
+    { body: TabBodySchema },
+  )
   // Serves images referenced relative to the currently open Document. Scoped
   // to that Document so the endpoint cannot be used to probe arbitrary paths.
   .get("/documents/asset", async ({ query, set }) => {
@@ -683,10 +694,9 @@ const DEFAULT_PORT = Number(process.env.MDREADR_PORT) || DEFAULT_API_PORT;
 
 async function writeMcpConfigFile(origin: string): Promise<void> {
   try {
-    const configDir = join(homedir(), ".config", "mdreadr");
-    await mkdir(configDir, { recursive: true });
+    await ensureConfigDir();
     await writeFile(
-      join(configDir, "mcp.json"),
+      configFilePath("mcp.json"),
       JSON.stringify(
         {
           mcpServers: {
@@ -702,7 +712,7 @@ async function writeMcpConfigFile(origin: string): Promise<void> {
   }
 
   try {
-    const agyConfigPath = join(homedir(), ".gemini", "antigravity-cli", "mcp_config.json");
+    const agyConfigPath = join(homeDir(), ".gemini", "antigravity-cli", "mcp_config.json");
     let agyConfig: { mcpServers?: Record<string, unknown> } = {};
     try {
       const existing = await readFile(agyConfigPath, "utf8");

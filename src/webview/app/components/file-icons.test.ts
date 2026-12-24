@@ -1,4 +1,6 @@
 import { describe, expect, test } from "bun:test";
+import { namedIcons } from "../../../../scripts/build-file-icons.ts";
+import generated from "./file-icons.generated.json";
 import {
   DEFAULT_FILE_ICON,
   fileExtension,
@@ -36,4 +38,9 @@ describe("fileIcon", () => {
   ])("gives %p its own icon", (path, icon) => {
     expect(fileIcon(path)).toBe(icon);
   });
+});
+
+test("the copied icons are the ones named, as the icon set has them", async () => {
+  const source = await Bun.file(`${import.meta.dir}/file-icons.ts`).text();
+  expect(generated).toEqual(namedIcons(source) as typeof generated);
 });

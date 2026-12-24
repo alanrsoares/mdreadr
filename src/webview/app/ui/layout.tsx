@@ -11,11 +11,42 @@ export const ReaderSheet = tw.article(
   // while a long one grows the sheet, which is what keeps the header up.
   // `relative` is the find bar's containing block; nothing else in the sheet
   // is positioned, so it costs the layout nothing.
-  "relative flex min-h-full flex-col rounded-none border-0 bg-(--reader-paper-bg) overscroll-none",
+  [
+    "reader-sheet-enter relative flex min-h-full flex-col overscroll-none",
+    "rounded-none border-0 bg-(--reader-paper-bg)",
+  ],
+  {
+    variants: {
+      // An image fits the well instead of growing it: the sheet takes the
+      // height of the scroll container, so `max-h-full` on the image has
+      // something definite to measure against.
+      $isImage: "h-full",
+    },
+  },
 );
 
+// One height for every row of window chrome and one for the controls in it, so
+// that the bars line up across the columns.
+export const WindowBarFrame = tw.div(
+  "reader-window-bar electrobun-webkit-app-region-drag flex h-12 w-full items-center gap-2 px-2.5 select-none",
+);
+
+export const WindowBarGroup = tw.div(
+  "electrobun-webkit-app-region-no-drag flex shrink-0 items-center gap-1",
+);
+
+export const WindowBarTabs = tw.div(
+  "electrobun-webkit-app-region-no-drag flex min-w-0 items-center gap-1",
+);
+
+/** The open Documents, one on top of the other. Beside the sidebar the paper has
+ *  a corner, and a Document's own panels cover the one the shell draws. */
+export const PaperStack = tw.div("h-full min-h-0 overflow-clip", {
+  variants: { $hasCorner: { true: "sm:rounded-ss-(--radius-page)", false: "" } },
+});
+
 export const ReaderDocumentChrome = tw.header(
-  "sticky top-0 z-10 shrink-0 border-[var(--color-border)] border-b bg-[var(--reader-chrome-bg)] px-4 py-3.5 backdrop-blur-sm sm:px-6 md:px-8",
+  "reader-document-chrome sticky top-0 z-10 flex h-12 shrink-0 items-center border-b border-(--color-border) bg-(--reader-chrome-bg) px-4 backdrop-blur-sm select-none",
 );
 
 export const ReaderChromeControls = tw.div`mx-auto flex w-fit items-center justify-center gap-2`;
@@ -23,14 +54,18 @@ export const ReaderChromeControls = tw.div`mx-auto flex w-fit items-center justi
 // Mirrors ReaderChromeEnd on the other side, so the centred mode switch stays
 // centred on the sheet rather than being pushed by whatever sits beside it.
 export const ReaderChromeStart = tw.div(
-  "absolute top-1/2 left-4 -translate-y-1/2 tabular-nums sm:left-2 md:left-3.5",
+  "reader-chrome-start absolute top-1/2 left-4 -translate-y-1/2 tabular-nums",
 );
 
-export const ReaderChromeEnd = tw.div(
-  "absolute right-4 top-1/2 -translate-y-1/2 sm:right-2 md:right-3.5",
-);
+export const ReaderChromeEnd = tw.div("absolute top-1/2 right-2.5 -translate-y-1/2");
 
-export const ReaderDocumentBody = tw.div`min-h-0 flex-1`;
+export const ReaderDocumentBody = tw.div("reader-document-body min-h-0 flex-1", {
+  variants: {
+    // An image is centred in the well rather than flowing down it, so the body
+    // becomes the flex parent it needs.
+    $isImage: "flex overflow-hidden",
+  },
+});
 
 // Floats over the sheet: find must not move the prose it is searching. Sits
 // below the sticky chrome's z-index so scrolling never runs the text over it.
@@ -38,7 +73,7 @@ export const ReaderDocumentBody = tw.div`min-h-0 flex-1`;
 // push the prose down the moment the reader opens it, and the chrome's own
 // controls are not what they are reaching for while searching.
 export const FindBarShell = tw.div(
-  "absolute inset-0 z-20 flex items-center justify-end gap-2 bg-(--reader-chrome-bg-solid) px-4 sm:px-6 md:px-8",
+  "absolute inset-0 z-20 flex items-center justify-end gap-2 bg-(--reader-chrome-bg-solid) px-2.5",
 );
 
 /** Fixed width so the step buttons hold still as the count changes. */
@@ -60,19 +95,15 @@ export const ReaderBadgeRow = tw.div`flex flex-wrap items-center gap-1.5`;
 // sit in the footer because they are the rarest thing in the column.
 export const ReviewColumn = tw.div`grid h-full min-h-0 w-full min-w-0 grid-rows-[auto_1fr_auto]`;
 
-export const ReviewHeader = tw.header(
-  "grid min-w-0 gap-2 border-(--color-border) border-b px-4 py-2.5",
-);
+export const ReviewHeader = tw.header("grid min-w-0 gap-2.5 px-4 pb-3");
 
-export const ReviewTitleGroup = tw.div`flex min-w-0 items-baseline gap-2`;
+export const ReviewTitleGroup = tw.div`-mb-2.5 flex h-12 min-w-0 items-center gap-2`;
 
-export const ReviewBody = tw.div`min-h-0 min-w-0 overflow-y-auto overscroll-contain px-4 py-3`;
+export const ReviewBody = tw.div`min-h-0 min-w-0 overflow-y-auto overscroll-contain px-4 pb-4`;
 
 export const ReviewStack = tw.div`grid min-w-0 gap-3`;
 
-export const ReviewFooter = tw.footer(
-  "flex flex-wrap gap-2 border-(--color-border) border-t px-4 py-2.5",
-);
+export const ReviewFooter = tw.footer("flex flex-wrap gap-1 px-1 py-2");
 
 export const ButtonRow = tw.div`flex flex-wrap gap-2`;
 
@@ -81,7 +112,12 @@ export const MutedText = tw.p`m-0 text-(--color-text-secondary)`;
 // `group/thread` drives the reveal of the status actions, the same
 // hover-or-focus contract the block gutter controls use.
 export const ThreadCard = tw.section(
-  "group/thread grid min-w-0 gap-2 rounded-(--radius-container) border border-(--color-border) p-3 transition-[opacity,border-color,box-shadow] duration-(--duration-fast) ease-(--ease-standard)",
+  [
+    "group/thread grid min-w-0 gap-2 rounded-(--radius-container) border",
+    "border-(--color-border) p-3",
+    "transition-[opacity,border-color,box-shadow]",
+    "duration-(--duration-fast) ease-(--ease-standard)",
+  ],
   {
     variants: {
       $tone: {
@@ -107,10 +143,10 @@ export const ThreadBadges = tw.div`flex flex-wrap items-center gap-1`;
 // Invisible at rest, so the column reads as text rather than as a toolbar, but
 // always in the tab order: focus-within brings it back for keyboard readers.
 export const ThreadActions = tw.div(
-  "flex items-center gap-1 opacity-0 transition-opacity duration-(--duration-fast) ease-(--ease-standard) focus-within:opacity-100 group-hover/thread:opacity-100 group-focus-within/thread:opacity-100",
+  "flex items-center gap-1 opacity-0 transition-opacity duration-(--duration-fast) ease-(--ease-standard) group-focus-within/thread:opacity-100 group-hover/thread:opacity-100 focus-within:opacity-100",
 );
 
-export const ThreadMeta = tw.p`m-0 min-w-0 flex-1 truncate text-(--color-text-secondary) text-xs`;
+export const ThreadMeta = tw.p`m-0 min-w-0 flex-1 truncate text-xs text-(--color-text-secondary)`;
 
 export const MessageList = tw.div`grid min-w-0 gap-2`;
 
@@ -129,10 +165,10 @@ export const MessageBubble = tw.div("grid min-w-0 gap-1 rounded-(--radius-inner)
 });
 
 export const MessageAuthor = tw.div(
-  "flex items-center gap-1 text-(--color-text-secondary) text-xs",
+  "flex items-center gap-1 text-xs text-(--color-text-secondary)",
 );
 
-export const MessageBody = tw.div`whitespace-pre-wrap break-words text-(--color-text-primary)`;
+export const MessageBody = tw.div`break-words whitespace-pre-wrap text-(--color-text-primary)`;
 
 export const ReplyStack = tw.div`grid gap-2`;
 
@@ -143,7 +179,7 @@ export const SuggestionCard = tw.div(
 );
 
 export const SuggestionText = tw.pre(
-  "m-0 max-h-48 overflow-auto whitespace-pre-wrap break-words font-mono text-(--color-text-primary) text-xs",
+  "m-0 max-h-48 overflow-auto font-mono text-xs break-words whitespace-pre-wrap text-(--color-text-primary)",
 );
 
 export const NoteAnchorButton = tw.button(
@@ -157,17 +193,12 @@ export const RecentItemRow = tw.div`group/recent w-full`;
 // trigger visible while its own menu is open, so it cannot fade out from under
 // the pointer.
 export const RecentItemActions = tw.span(
-  "opacity-0 transition-opacity duration-(--duration-fast) ease-(--ease-standard) focus-within:opacity-100 group-hover/recent:opacity-100 has-[[aria-expanded=true]]:opacity-100",
+  "opacity-0 transition-opacity duration-(--duration-fast) ease-(--ease-standard) group-hover/recent:opacity-100 focus-within:opacity-100 has-[[aria-expanded=true]]:opacity-100",
 );
 
-export const TocNav = tw.nav`p-3`;
+// Starts level with the text, under the toolbar's line.
+export const TocNav = tw.nav`px-3 pt-16 pb-6`;
 
 export const MermaidBlock = tw.div(
   "overflow-auto rounded-(--radius-container) border border-(--color-border) p-4",
-);
-
-export const TabStripDirtyDot = tw.span`size-1.5 shrink-0 rounded-full bg-(--color-text-accent)`;
-
-export const TabStripCloseButton = tw.span(
-  "grid shrink-0 place-items-center rounded-(--radius-inner) p-0.5 opacity-0 transition-opacity duration-(--duration-fast) ease-(--ease-standard) group-hover:opacity-100 hover:bg-(--color-background-muted)",
 );

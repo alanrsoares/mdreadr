@@ -25,13 +25,13 @@ describe("fontSettingsContainer", () => {
 
   it("returns appropriate font family CSS for reader families", () => {
     expect(getReaderFontFamilyCss("serif")).toContain("Source Serif 4");
-    expect(getReaderFontFamilyCss("sans")).toContain("Figtree");
+    expect(getReaderFontFamilyCss("sans")).toContain("system-ui");
     expect(getReaderFontFamilyCss("mono")).toContain("ui-monospace");
   });
 
   it("returns appropriate font family CSS for editor families", () => {
     expect(getEditorFontFamilyCss("mono")).toContain("ui-monospace");
-    expect(getEditorFontFamilyCss("sans")).toContain("Figtree");
+    expect(getEditorFontFamilyCss("sans")).toContain("system-ui");
   });
 
   it("defines fontSettingsContainer with correct name and state", () => {

@@ -49,15 +49,15 @@ export type DiagramPalette = {
 
 /** Which reader token stands for each part. */
 const PALETTE_TOKENS = {
-  background: "--color-background-body",
-  nodeFill: "--color-background-surface",
+  background: "--reader-paper-bg",
+  nodeFill: "--color-background-card",
   nodeBorder: "--color-border-emphasized",
   nodeText: "--color-text-primary",
   text: "--color-text-primary",
   mutedText: "--color-text-secondary",
-  // Not `--color-border`, which is nearly transparent: an edge has nothing
-  // behind it to sit against, so it needs a line the reader can actually see.
-  line: "--color-border-emphasized",
+  // Not a border colour: a border only separates two fills, but an edge is the
+  // content of a diagram and has to be seen on the bare page.
+  line: "--color-icon-secondary",
   clusterFill: "--color-background-muted",
   noteFill: "--color-background-yellow",
   noteBorder: "--color-border-yellow",
@@ -109,6 +109,41 @@ export const readDiagramPalette = (within: HTMLElement, scheme: ColorScheme): Di
 
   return { ...read, fontFamily };
 };
+
+/**
+ * The palette in d2's vocabulary. Its slots are numbered by weight, `n` for
+ * neutrals and `b` for the base colour, and what each one paints is d2's
+ * business: `n1` text, `n7` the page, `b1` every outline and edge, `b4` to `b6`
+ * a container and the shapes nested in it, `a…` the less common shapes.
+ */
+export const d2ThemeOverrides = (palette: DiagramPalette) => ({
+  n1: toHex(palette.text),
+  n2: toHex(palette.mutedText),
+  n3: toHex(palette.mutedText),
+  n4: toHex(palette.line),
+  n5: toHex(palette.line),
+  n6: toHex(palette.clusterFill),
+  n7: toHex(palette.background),
+  b1: toHex(palette.line),
+  b2: toHex(palette.accentText),
+  b3: toHex(palette.line),
+  b4: toHex(palette.clusterFill),
+  b5: toHex(palette.nodeFill),
+  b6: toHex(palette.nodeFill),
+  aa2: toHex(palette.accentText),
+  aa4: toHex(palette.clusterFill),
+  aa5: toHex(palette.nodeFill),
+  ab4: toHex(palette.clusterFill),
+  ab5: toHex(palette.nodeFill),
+});
+
+/** A computed colour, `rgb(r, g, b)`, as the `#rrggbb` that d2 insists on. Any
+ *  transparency is dropped: d2 has no use for it. */
+const toHex = (computed: string): string =>
+  `#${(computed.match(/[\d.]+/g) ?? [])
+    .slice(0, 3)
+    .map((part) => Math.round(Number(part)).toString(16).padStart(2, "0"))
+    .join("")}`;
 
 /**
  * The palette in mermaid's own vocabulary, for its `base` theme — the one theme

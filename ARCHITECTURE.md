@@ -139,4 +139,4 @@ text into an SVG string (`mermaid.render()` vs `D2.compile()` + `D2.render()`).
   (`build/`, `artifacts/`).
 - **Lint/format**: Biome (`biome.json`, custom Grit plugins in `biome/plugins/`).
 - **Tests**: `bun test` (Bun's built-in runner), colocated `*.test.ts` files.
-  `bun run check` = Biome + `tsc --noEmit` + `bun test`.
+  `bun run qa` = Biome + `bun check` + `bun test`.

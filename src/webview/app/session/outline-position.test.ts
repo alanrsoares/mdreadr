@@ -3,9 +3,9 @@ import type { TocEntry } from "@mdreadr/domain";
 import { outlineIdAtLine } from "./outline-position.ts";
 
 const entries: TocEntry[] = [
-  { id: "title", level: 1, text: "Title", line: 0 },
-  { id: "one", level: 2, text: "One", line: 10 },
-  { id: "two", level: 2, text: "Two", line: 20 },
+  { id: "title", level: 1, text: "Title", label: "Title", line: 0 },
+  { id: "one", level: 2, text: "One", label: "One", line: 10 },
+  { id: "two", level: 2, text: "Two", label: "Two", line: 20 },
 ];
 
 describe("outlineIdAtLine", () => {
@@ -19,7 +19,7 @@ describe("outlineIdAtLine", () => {
   });
 
   it("has nothing active above the first heading", () => {
-    const belowFirst: TocEntry[] = [{ id: "one", level: 2, text: "One", line: 4 }];
+    const belowFirst: TocEntry[] = [{ id: "one", level: 2, text: "One", label: "One", line: 4 }];
     expect(outlineIdAtLine(belowFirst, 0)).toBeUndefined();
   });
 

@@ -16,9 +16,7 @@ import { highlightSegments } from "./code-highlight.ts";
 
 /** One child of a code block: a run of text with its slot, a line break, or a tab. */
 export type CodePart =
-  | { kind: "text"; text: string; slot: string | null }
-  | { kind: "break" }
-  | { kind: "tab" };
+  { kind: "text"; text: string; slot: string | null } | { kind: "break" } | { kind: "tab" };
 
 /** The children a code block should have for `code`: text runs split at line breaks and tabs. */
 export function codeParts(code: string, language: string | undefined): CodePart[] {

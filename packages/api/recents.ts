@@ -20,7 +20,10 @@ export const loadRecents = (): ResultAsync<string[], RecentsError> =>
       if (!(await file.exists())) {
         return [] as string[];
       }
-      const raw = await file.json();
+      // A file cut short by a crash reads as an empty list, like one of the
+      // wrong shape: opening a Document touches recents, so an error here would
+      // refuse every open until someone deleted the file.
+      const raw: unknown = await file.json().catch(() => null);
       const parsed = RecentsSchema.safeParse(raw);
       if (!parsed.success) {
         return [] as string[];

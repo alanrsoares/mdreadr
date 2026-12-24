@@ -691,4 +691,22 @@ describe("mdreadr api", () => {
       expect(applied).toBe(true);
     });
   });
+
+  test("switches and closes a tab whose id is a path with awkward characters", async () => {
+    const { url } = startServer(0);
+    const dir = await mkdtemp(join(tmpdir(), "mdreadr tabs %2F-"));
+    const [first, second] = [join(dir, "one #1.md"), join(dir, "two.md")];
+    await Promise.all([writeFile(first, "# One"), writeFile(second, "# Two")]);
+    await post(url, "/documents/open", { path: first });
+    await post(url, "/documents/open", { path: second });
+    expect(sessionStore.activeTabId).toBe(second);
+
+    expect((await post(url, "/documents/tabs/activate", { id: first })).status).toBe(200);
+    expect(sessionStore.activeTabId).toBe(first);
+
+    expect((await post(url, "/documents/tabs/close", { id: first })).status).toBe(200);
+    expect(sessionStore.listTabs().map((tab) => tab.id)).not.toContain(first);
+    await post(url, "/documents/tabs/close", { id: second });
+    await rm(dir, { recursive: true, force: true });
+  });
 });

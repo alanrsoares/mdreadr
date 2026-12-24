@@ -53,18 +53,18 @@ export function useFontSettings() {
 export function getReaderFontFamilyCss(family: ReaderFontFamily): string {
   switch (family) {
     case "sans":
-      return 'Figtree, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+      return 'system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
     case "mono":
       return 'ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace';
     default:
-      return '"Source Serif 4", "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif';
+      return '"Source Serif 4 Variable", "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif';
   }
 }
 
 export function getEditorFontFamilyCss(family: EditorFontFamily): string {
   switch (family) {
     case "sans":
-      return 'Figtree, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+      return 'system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
     default:
       return 'ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace';
   }

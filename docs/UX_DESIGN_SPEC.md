@@ -130,7 +130,7 @@ as a description of current behaviour.
     inherit `--reader-prose-family` and the reader's font size and draw its
     actions in 22px serif whenever the reader scales text up. The popover
     restores the app-level typography tokens. Verified: menu items compute to
-    Figtree at 14px while the reader runs at 17px serif.
+    the system font at 14px while the reader runs at 17px serif.
 - Below a divider the menu carries `Copy text` and `Copy markdown`, resolved
   from the document source by `resolveBlockText` / `resolveBlockRawMarkdown`. A
   block whose source cannot be resolved drops those two items rather than

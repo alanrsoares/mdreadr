@@ -1,19 +1,19 @@
 import type { SVGProps } from "react";
 
 /**
- * The Model Context Protocol mark, in the shape `Icon` accepts from heroicons:
- * a 24-unit square that takes its size and colour from the props it is spread.
+ * The Model Context Protocol mark, in the shape `Icon` accepts: a square that
+ * takes its size and colour from the props it is spread.
  *
- * Hand-held rather than pulled from an icon set because the app's set
- * (heroicons) has no protocol logos, and a cog for the MCP settings button
- * reads as the app's own preferences instead.
+ * The protocol's own mark rather than one of the glyphs in `icons.tsx`: a cog
+ * for the MCP settings button reads as the app's own preferences instead.
  */
 export const McpIcon = (props: SVGProps<SVGSVGElement>) => (
   <svg
-    viewBox="0 0 24 24"
+    // The mark fills its 24 units edge to edge; the glyphs beside it do not.
+    viewBox="-2.5 -2.5 29 29"
     fill="currentColor"
     xmlns="http://www.w3.org/2000/svg"
-    // Decorative by default, as heroicons are: `Icon` names it when the
+    // Decorative by default, as the other glyphs are: `Icon` names it when the
     // glyph stands alone, and its props win over this one.
     aria-hidden="true"
     {...props}

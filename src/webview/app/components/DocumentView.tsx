@@ -28,6 +28,8 @@ export type { DocumentViewMode };
 
 type DocumentViewProps = {
   content: string;
+  /** The Document as saved, for the word count: see `stats`. */
+  savedContent: string;
   notes: Note[];
   documentPath?: string;
   /** Only a markdown Document has a preview to toggle to; the rest open flat. */
@@ -53,6 +55,7 @@ type DocumentViewProps = {
 
 export const DocumentView = ({
   content,
+  savedContent,
   notes,
   documentPath,
   kind = "markdown",
@@ -85,7 +88,7 @@ export const DocumentView = ({
 
   // Off the saved content, not the Draft: a stat that ticked over per keystroke
   // would be motion in the chrome while the reader types.
-  const stats = useMemo(() => documentStats(content), [content]);
+  const stats = useMemo(() => documentStats(savedContent), [savedContent]);
 
   const readerStyles = {
     "--text-body-size": `${readerFontSize}px`,
@@ -102,11 +105,8 @@ export const DocumentView = ({
     "--reader-editor-measure": `${getReaderMeasurePx(editorFontSize, editorFontFamily)}px`,
   } as CSSProperties;
 
-  // An image fits the well instead of growing it: the sheet takes the height of
-  // the scroll container, so `max-h-full` on the image has something definite
-  // to measure against.
   return (
-    <ReaderSheet className={kind === "image" ? "reader-sheet-enter h-full" : "reader-sheet-enter"}>
+    <ReaderSheet $isImage={kind === "image"}>
       <ReaderDocumentChrome>
         {kind === "markdown" ? (
           <ReaderChromeStart>
@@ -131,15 +131,7 @@ export const DocumentView = ({
 
       {/* No `key={viewMode}`: keying here remounts the whole body on every
           toggle, which replays the enter animation and reads as a flash. */}
-      {/* An image is centred in the well rather than flowing down it, so the
-          body becomes the flex parent it needs. */}
-      <ReaderDocumentBody
-        className={
-          kind === "image"
-            ? "reader-document-body flex min-h-0 overflow-hidden"
-            : "reader-document-body"
-        }
-      >
+      <ReaderDocumentBody $isImage={kind === "image"}>
         {match(kind)
           .with("image", () =>
             documentPath ? <ImageDocumentView documentPath={documentPath} /> : null,

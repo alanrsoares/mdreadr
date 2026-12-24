@@ -74,6 +74,8 @@ export type ApplyInlineEdit = (
 /**
  * What a rendered block can do about the Inline Edit session: ask to open its
  * own editor or one of its parts, and, while open, drive the editor it holds.
+ * Which editor is open is not in here: that changes, and this never does, so a
+ * block that is not being edited has no reason to redraw.
  *
  * Travels non-optional, so no block has to ask whether editing is on offer —
  * every Document that renders at all renders over a Draft that can take an
@@ -81,8 +83,6 @@ export type ApplyInlineEdit = (
  * `startSub` answer by nudging that editor instead.
  */
 export type InlineEditHandle = {
-  /** The editor open anywhere in this Document, or `null`. */
-  open: InlineEditState;
   start: (anchor: BlockAnchor) => void;
   startSub: (anchor: BlockAnchor, target: SubBlockTarget) => void;
   apply: ApplyInlineEdit;

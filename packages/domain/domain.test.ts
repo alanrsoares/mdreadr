@@ -18,6 +18,7 @@ import {
   findBlockRange,
   findNote,
   findSuggestion,
+  indexDocument,
   listDocumentBlocks,
   type Note,
   parseNotesFileJson,
@@ -93,11 +94,33 @@ describe("notes domain", () => {
 
 describe("markdown helpers", () => {
   test("extracts headings for TOC", () => {
-    const headings = extractHeadings("# Title\n\n## Section\n");
+    const headings = extractHeadings("# Title\n\n## The `qa` *script*\n");
     expect(headings).toEqual([
-      { id: "title", level: 1, text: "Title", line: 0 },
-      { id: "section", level: 2, text: "Section", line: 2 },
+      { id: "title", level: 1, text: "Title", label: "Title", line: 0 },
+      {
+        id: "the-qa-script",
+        level: 2,
+        text: "The `qa` *script*",
+        label: "The qa script",
+        line: 2,
+      },
     ]);
+  });
+
+  test("a comment in a code fence is not a heading", () => {
+    const content = "# Setup\n\n```bash\n# install\n```\n\n## Usage\n\nRun it.\n\n## Last\n";
+    expect(extractHeadings(content).map(({ id, line }) => [id, line])).toEqual([
+      ["setup", 0],
+      ["usage", 6],
+      ["last", 10],
+    ]);
+    // The comment used to shift the pairing, so this edit replaced "## Last".
+    const edited = applyBlockEdit(
+      content,
+      { kind: "heading", blockId: "heading-usage" },
+      "## Using it",
+    );
+    expect(edited).toBe(content.replace("## Usage", "## Using it"));
   });
 
   test("builds stable paragraph block ids from content hash", () => {
@@ -414,6 +437,16 @@ describe("suggestions domain", () => {
       "x",
     );
     expect(result).toBeUndefined();
+  });
+});
+
+describe("indexDocument", () => {
+  test("is worked out once per revision, for the last few revisions", () => {
+    const first = indexDocument("# One\n");
+    expect(indexDocument(["# One", ""].join("\n"))).toBe(first);
+    for (let revision = 0; revision < 20; revision += 1) indexDocument(`revision ${revision}`);
+    expect(indexDocument("# One\n")).not.toBe(first);
+    expect(indexDocument("# One\n")).toEqual(first);
   });
 });
 
