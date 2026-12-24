@@ -59,3 +59,36 @@ test("a second quit while the question is up does not ask twice", async () => {
   expect(await first).toBe(true);
   expect(asked).toBe(1);
 });
+
+test("a yes does not cover a Draft that came after it", async () => {
+  const guard = createQuitGuard(async () => true);
+  guard.unsavedChanged(["notes.md"]);
+
+  expect(await guard.confirm()).toBe(true);
+  guard.unsavedChanged(["notes.md", "plan.md"]);
+  expect(guard.mayLeave()).toBe(false);
+});
+
+test("a Draft that comes while the question is up is asked about too", async () => {
+  const asked: (readonly string[])[] = [];
+  const guard = createQuitGuard(async (names) => {
+    asked.push(names);
+    if (asked.length === 1) guard.unsavedChanged(["notes.md", "plan.md"]);
+    return asked.length === 1;
+  });
+  guard.unsavedChanged(["notes.md"]);
+
+  expect(await guard.confirm()).toBe(false);
+  expect(asked).toEqual([["notes.md"], ["notes.md", "plan.md"]]);
+  expect(guard.mayLeave()).toBe(false);
+});
+
+test("a no stays a no when the last Draft was saved while the question was up", async () => {
+  const guard = createQuitGuard(async () => {
+    guard.unsavedChanged([]);
+    return false;
+  });
+  guard.unsavedChanged(["notes.md"]);
+
+  expect(await guard.confirm()).toBe(false);
+});
