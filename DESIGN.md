@@ -22,6 +22,9 @@ copy of the values.
 - **One icon family**, drawn for this app in `src/webview/app/icons.tsx`: 16-unit grid, 1.25 stroke, round caps, open shapes. A new glyph is drawn there to the same rules; do not import an icon package. Files in lists wear the family's page if they are markdown and a coloured badge if they are anything else.
 - **The interface uses the system font.** Only the Document has a typeface of its own, and the app's name on the welcome page, which stands where a Document's title would.
 - **Launch is never a wait.** There is no splash screen: with Documents to restore, the first thing drawn is the Document. The welcome page (`Welcome.tsx`) opens the icon's book the first time it shows in a launch, inks its lines in reading order and marks one, while the Open button already works. Reduced motion gets the finished picture.
+- **A Draft does not leave without a word.** Drafts live in memory only, so closing the window, quitting and restarting for an update all ask first while one is unsaved, and name the Documents (`src/bun/leaving.ts`). This is the one native dialog a reader can meet without asking for it: the window is on its way out, so there is nowhere inline to put the question.
+- **The Document comes back where it was left.** Closing a Tab goes to its neighbour, a closed Tab can be reopened, and a Document opens at the block last read (`reading-places.ts`), unless a link named a heading.
+- **Every command is in the menu**, with its key: the native one on macOS, `LinuxAppMenu.tsx` on Linux. A command added to one is added to the other.
 - **Do not claim what is not known yet.** Tabs and recents that are still loading draw nothing; "No recent files" is a statement, not a placeholder.
 - On macOS, controls keep the arrow cursor; the hand belongs to links.
 
@@ -54,6 +57,7 @@ copy of the values.
 - **Preview <-> Edit is one surface**: both modes share `ReaderColumn` - same centring, same padding, same measure law - and the editor is transparent, borderless and gutterless so `--reader-paper-bg` shows through. Toggling changes the typeface, not the layout: the first glyph keeps its x. The body must not be keyed on the view mode either, or the enter animation replays as a flash.
   - Reading position carries across the toggle (`src/webview/app/hooks/useViewModeHandoff.ts`): rendered blocks and their source offsets form a piecewise-linear map, read *before* the mode flips because the outgoing view unmounts.
   - The document chrome is sticky over the whole document, so the sheet must not be height-capped to one viewport (`ReaderSheet` is `min-h-full`, never `h-full`).
+- **A task in Preview can be ticked.** One click or `Space` changes `[ ]` to `[x]` in the Draft and opens no editor; focus stays on the box. Like any other edit, it reaches the disk only when the reader saves.
 - **Inline editing**:
   - Inline block editing replaces the rendered block in place, no modal.
   - **The block does not move.** The editor's inline padding is cancelled by a negative inline margin (the `.reader-block-has-note` device), its ring is an `inset` shadow, the textarea has no padding of its own, and the source is capped at `--reader-measure` for prose and headings. Verified in the build at 1440px: rendered paragraph and its source both at `left: 240, top: 299.31, width: 475`, and the block above it does not move.
