@@ -1,9 +1,8 @@
 import { describe, expect, test } from "bun:test";
 import { javascriptLanguage } from "@codemirror/lang-javascript";
-import { markdownLanguage } from "@codemirror/lang-markdown";
 import type { Language } from "@codemirror/language";
 import { highlightTree } from "@lezer/highlight";
-import { astryxHighlightStyle } from "./astryx-highlight.ts";
+import { astryxHighlightStyle, readerMarkdown } from "./astryx-highlight.ts";
 
 const rules = (): string => astryxHighlightStyle.module?.getRules() ?? "";
 
@@ -20,6 +19,16 @@ function declarationsFor(language: Language, code: string, text: string): string
   return classNames
     .map((className) => rules().split(`.${className} {`)[1]?.split("}")[0] ?? "")
     .join(" ");
+}
+
+const markdownLanguage = readerMarkdown().language;
+
+/** The colour that shows. Several rules can match a token, and the last one in the sheet wins. */
+function colorOf(language: Language, code: string, text: string): string | undefined {
+  const matched = declarationsFor(language, code, text);
+  return [...rules().matchAll(/color: ([^;]+);/g)]
+    .map((match) => match[1])
+    .findLast((color) => color !== undefined && matched.includes(`color: ${color};`));
 }
 
 describe("code tokens resolve to astryx slots", () => {
@@ -56,9 +65,19 @@ describe("markdown prose keeps its shape", () => {
     expect(declarations).not.toContain("color:");
   });
 
-  test("a heading marker is punctuation, so the prose stays the loud part", () => {
-    expect(declarationsFor(markdownLanguage, "# Title\n", "#")).toContain(
-      "color: var(--color-syntax-punctuation);",
-    );
+  test.each([
+    ["# Title\n", "#", "punctuation"],
+    ["# Title\n", "Title", "keyword"],
+    ["- item\n", "-", "operator"],
+    ["- [x] done\n", "[x]", "constant"],
+    ["run `bun` now\n", "bun", "string"],
+    ["see [plan](plan.md)\n", "plan.md", "string"],
+    ["| a | b |\n|---|---|\n| 1 | 2 |\n", "|---|---|", "punctuation"],
+  ])("in %j, %s shows in the %s colour", (code, text, slot) => {
+    expect(colorOf(markdownLanguage, code, text)).toBe(`var(--color-syntax-${slot})`);
+  });
+
+  test("plain text in a fence is not taken for inline code", () => {
+    expect(colorOf(markdownLanguage, "```\nplain\n```\n", "plain")).toBeUndefined();
   });
 });

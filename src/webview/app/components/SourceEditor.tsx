@@ -1,7 +1,5 @@
 import { useTheme } from "@astryxdesign/core/theme";
-import { markdown } from "@codemirror/lang-markdown";
 import { type LanguageSupport, syntaxHighlighting } from "@codemirror/language";
-import { languages } from "@codemirror/language-data";
 import { EditorView } from "@codemirror/view";
 import { isSome } from "@onrails/maybe";
 import { match } from "@onrails/pattern";
@@ -15,7 +13,7 @@ import {
   useRef,
   useState,
 } from "react";
-import { astryxHighlightStyle } from "./astryx-highlight.ts";
+import { astryxHighlightStyle, readerMarkdown } from "./astryx-highlight.ts";
 import { grammarForPath, markdownSource, type SourceLanguage } from "./source-language.ts";
 
 export type { SourceLanguage };
@@ -176,15 +174,11 @@ export const SourceEditor = forwardRef<SourceEditorHandle, SourceEditorProps>(fu
     // `basicSetup` registers `defaultHighlightStyle` as a fallback, so this
     // one wins wherever it has a rule and the default fills the gaps.
     const base = [EditorView.lineWrapping, syntaxHighlighting(astryxHighlightStyle), editorTheme];
-    return (
-      match(languageKind)
-        // Fenced code inside the prose gets its own grammar too, loaded by the
-        // same on-demand table.
-        .with("markdown", () => [markdown({ codeLanguages: languages }), ...base])
-        .with("plain", () => base)
-        .with("file", () => (fileSupport === null ? base : [fileSupport, ...base]))
-        .exhaustive()
-    );
+    return match(languageKind)
+      .with("markdown", () => [readerMarkdown(), ...base])
+      .with("plain", () => base)
+      .with("file", () => (fileSupport === null ? base : [fileSupport, ...base]))
+      .exhaustive();
   }, [languageKind, fileSupport, editorTheme]);
 
   return (
