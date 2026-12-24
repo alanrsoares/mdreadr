@@ -30,6 +30,17 @@ jobs:
         with:
           release-type: node
 
+      # Release Please publishes before anything is built, and installed apps look
+      # for their update in `releases/latest`. A prerelease is never the latest, so
+      # they keep finding the previous release until `publish` runs.
+      - name: Hold the release until its builds are uploaded
+        if: ${{ steps.release.outputs.release_created }}
+        run: gh release edit "$TAG" --prerelease
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ steps.release.outputs.tag_name }}
+
   build:
     name: Build (${{ matrix.os }})
     needs: release-please
@@ -112,9 +123,26 @@ jobs:
 
       - name: Upload Release Asset
         if: ${{ needs.release-please.outputs.release_created || inputs.tag_name }}
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: ${{ needs.release-please.outputs.tag_name || inputs.tag_name }}
-          files: artifacts/*
+        run: gh release upload "$TAG" artifacts/* --clobber
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ needs.release-please.outputs.tag_name || inputs.tag_name }}
+
+  # Runs only when every platform is uploaded. If one failed, the release stays a
+  # prerelease: rerun the failed job, or dispatch this workflow with its tag.
+  publish:
+    name: Publish
+    needs: [release-please, build]
+    if: ${{ needs.release-please.outputs.release_created || inputs.tag_name }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Make the release public
+        run: |
+          # A backfilled release must not become the latest over a newer one.
+          newest=$(gh release list --limit 100 --json tagName --jq '.[].tagName' | sort -V | tail -1)
+          is_latest=$([ "$newest" = "$TAG" ] && echo true || echo false)
+          gh release edit "$TAG" --prerelease=false --latest="$is_latest"
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ needs.release-please.outputs.tag_name || inputs.tag_name }}
