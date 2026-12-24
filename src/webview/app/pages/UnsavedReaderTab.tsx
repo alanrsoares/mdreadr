@@ -4,7 +4,7 @@ import type { ResizableRegion } from "@astryxdesign/core/Resizable";
 import { applyBlockEdit, applySubBlockEdit } from "@mdreadr/domain";
 import { err, ok } from "@onrails/result";
 import { useContainer, useStoreValues } from "@re-reduced/react";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { DocumentView } from "../components/DocumentView.tsx";
 import { FindBar } from "../components/FindBar.tsx";
 import { TocSidebar } from "../components/TocSidebar.tsx";
@@ -23,7 +23,7 @@ type UnsavedReaderTabProps = {
   isActive: boolean;
   onOpenPath: (path: string) => void;
   onDirtyChange: (tabId: string, dirty: boolean) => void;
-  onSaveAs: (tabId: string, content: string) => void;
+  onSaveAs: (tabId: string, readContent: () => string) => void;
 };
 
 export function UnsavedReaderTab({
@@ -42,7 +42,11 @@ export function UnsavedReaderTab({
   const [text, setText] = useState(initialContent);
   const dirty = text !== initialContent;
 
-  const saveAs = useCallback(() => onSaveAs(tabId, text), [onSaveAs, tabId, text]);
+  const textRef = useRef(text);
+  useLayoutEffect(() => {
+    textRef.current = text;
+  });
+  const saveAs = useCallback(() => onSaveAs(tabId, () => textRef.current), [onSaveAs, tabId]);
 
   const surface = useDocumentSurface({
     isActive,

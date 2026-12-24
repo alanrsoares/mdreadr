@@ -31,8 +31,14 @@ export async function loadNotesFlow(api: ReaderApi): Promise<LoadNotesOutcome> {
 export const pickDocumentFlow = async (api: ReaderApi): Promise<string | null> =>
   api.pickPath({ mode: "open" });
 
-export type SaveDroppedDocumentInput = { name: string; content: string };
-export type SaveDroppedDocumentOutcome = { kind: "saved"; path: string } | { kind: "cancelled" };
+export type SaveDroppedDocumentInput = {
+  name: string;
+  /** Asked once the path is picked: the reader can go on typing until then. */
+  readContent: () => string;
+};
+export type SaveDroppedDocumentOutcome =
+  /** `content` is what was written. */
+  { kind: "saved"; path: string; content: string } | { kind: "cancelled" };
 
 /** Save As for content read client-side from a drag-drop the webview can't resolve a path for. */
 export async function saveDroppedDocumentFlow(
@@ -42,6 +48,7 @@ export async function saveDroppedDocumentFlow(
   const path = await api.pickPath({ mode: "save", defaultPath: input.name });
   if (!path) return { kind: "cancelled" };
 
-  await api.createDocument(path, input.content);
-  return { kind: "saved", path };
+  const content = input.readContent();
+  await api.createDocument(path, content);
+  return { kind: "saved", path, content };
 }

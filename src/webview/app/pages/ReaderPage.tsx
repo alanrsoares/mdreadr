@@ -238,10 +238,10 @@ function ReaderPageContent() {
   const handleLoadNotes = useCallback(() => latest.current.tabs.load(), []);
 
   const handleSaveAs = useCallback(
-    (id: string, content: string) => {
+    (id: string, readContent: () => string) => {
       const drop = unsavedDrops.find((entry) => entry.id === id);
       if (!drop) return;
-      latest.current.tabs.saveDropped(id, { name: drop.name, content });
+      latest.current.tabs.saveDropped(id, { name: drop.name, readContent });
     },
     [unsavedDrops],
   );

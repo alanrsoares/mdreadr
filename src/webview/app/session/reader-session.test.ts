@@ -261,10 +261,26 @@ describe("saveDroppedDocumentFlow", () => {
 
     const outcome = await saveDroppedDocumentFlow(helper.api, {
       name: "dropped.txt",
-      content: "hello",
+      readContent: () => "hello",
     });
 
-    expect(outcome).toEqual({ kind: "saved", path: "/tmp/dropped.txt" });
+    expect(outcome).toEqual({ kind: "saved", path: "/tmp/dropped.txt", content: "hello" });
     expect(capturedInput).toEqual({ mode: "save", defaultPath: "dropped.txt" });
+  });
+
+  test("writes what was typed while the picker was open", async () => {
+    let text = "hello";
+    const helper = createInMemoryReaderApi();
+    helper.api.pickPath = async () => {
+      text = "hello, and more";
+      return "/tmp/dropped.txt";
+    };
+
+    const outcome = await saveDroppedDocumentFlow(helper.api, {
+      name: "dropped.txt",
+      readContent: () => text,
+    });
+
+    expect(outcome).toMatchObject({ content: "hello, and more" });
   });
 });

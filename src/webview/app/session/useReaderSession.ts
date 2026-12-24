@@ -219,7 +219,7 @@ type SaveDroppedMutationInput = { tabId: string; input: SaveDroppedDocumentInput
 export type DocumentTabsCallbacks = {
   onOpened?: (path: string) => void;
   onNotesLoaded?: () => void;
-  /** The unsaved Tab that now has a file. */
+  /** The unsaved Tab whose whole text now has a file. */
   onSaved?: (tabId: string) => void;
 };
 
@@ -438,12 +438,13 @@ export function useDocumentTabs(
 
   const saveDroppedDocumentMutation = useMutation({
     mutationFn: ({ input }: SaveDroppedMutationInput) => saveDroppedDocumentFlow(readerApi, input),
-    onSuccess: (outcome, { tabId }) => {
+    onSuccess: (outcome, { tabId, input }) => {
       if (outcome.kind !== "saved") return;
       invalidateAfterTabChange();
       invalidateRecents();
       showSuccess("Document saved");
-      callbacks.onSaved?.(tabId);
+      // Text typed during the write is in that Tab alone, so the Tab stays.
+      if (input.readContent() === outcome.content) callbacks.onSaved?.(tabId);
     },
     onError: (error) => {
       showError("Save dropped file", error);
