@@ -45,6 +45,8 @@ const inlineCode = tags.special(tags.monospace);
  * structure in the code palette, the words themselves in the text colour.
  */
 const proseTags = [
+  // First, so a link or a heading inside a quote still shows in its own colour.
+  { tag: tags.quote, color: "var(--color-text-secondary)" },
   { tag: tags.heading, color: syntaxColor("keyword"), fontWeight: "bold" },
   { tag: tags.strong, fontWeight: "bold" },
   { tag: tags.emphasis, fontStyle: "italic" },
@@ -52,7 +54,6 @@ const proseTags = [
   { tag: tags.link, color: "var(--color-text-accent)" },
   { tag: tags.monospace, fontFamily: "var(--font-family-code)" },
   { tag: inlineCode, color: syntaxColor("string"), fontFamily: "var(--font-family-code)" },
-  { tag: tags.quote, color: "var(--color-text-secondary)" },
   { tag: tags.invalid, color: "var(--color-text-red)" },
   { tag: tags.inserted, color: "var(--color-text-green)" },
   { tag: tags.deleted, color: "var(--color-text-red)" },
