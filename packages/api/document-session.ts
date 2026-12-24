@@ -129,19 +129,21 @@ export function createDocumentSession(deps: CreateDocumentSessionDeps): Document
   }
 
   return {
+    // The id is the absolute path, and the path kept from here on: a relative one,
+    // as the command line gives, means nothing to recents or to the file manager.
     open(path) {
       const id = SessionStore.normalizeDocumentId(path);
       const alreadyOpen = store.listTabs().some((tab) => tab.id === id);
       if (alreadyOpen) {
         store.activateTab(id);
         persistTabs();
-        return okAsync({ path, content: store.getTabContent(id) ?? "" });
+        return okAsync({ path: id, content: store.getTabContent(id) ?? "" });
       }
-      return openDocument(path).map((result) => applyOpenedDocument(id, result));
+      return openDocument(id).map((result) => applyOpenedDocument(id, result));
     },
     createAndOpen(path, content) {
       const id = SessionStore.normalizeDocumentId(path);
-      return createDocument(path, content).map((result) => applyOpenedDocument(id, result));
+      return createDocument(id, content).map((result) => applyOpenedDocument(id, result));
     },
     isAssetAllowed(docPath) {
       return store.snapshot().document?.path === docPath;
