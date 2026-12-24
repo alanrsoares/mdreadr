@@ -3,6 +3,7 @@ import { type ApplicationMenuItemConfig, PATHS, Updater, Utils } from "electrobu
 import pkg from "../../package.json";
 import type { AppUpdateState } from "../../packages/domain/index.ts";
 import { APP_NAME } from "../../shared/constants.ts";
+import { quitGuard } from "./leaving.ts";
 import { appendUpdateLog } from "./update-log.ts";
 import { downloadFailure } from "./update-outcome.ts";
 
@@ -191,10 +192,14 @@ export async function downloadUpdate(): Promise<void> {
 }
 
 export async function applyUpdate(): Promise<void> {
+  // Applying restarts the app. Asked here, a yes goes on to the update; asked
+  // at the quit it causes, a yes could only quit.
+  if (!(await quitGuard.confirm())) return;
   try {
     resignBundleIfNeeded();
     await Updater.applyUpdate();
   } catch (e) {
+    quitGuard.forget();
     const errorMsg = e instanceof Error ? e.message : String(e);
     void appendUpdateLog({ status: "apply-failed", error: errorMsg });
     updateState({ status: "error", error: errorMsg });

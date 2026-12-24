@@ -1,8 +1,13 @@
 import * as fs from "node:fs";
 import { isErr } from "@onrails/result";
-import { ApplicationMenu, app, BrowserWindow, Updater } from "electrobun/main";
+import Electrobun, { ApplicationMenu, app, BrowserWindow, Updater } from "electrobun/main";
 import { toDocumentHttpError } from "../../packages/api/documents.ts";
-import { documentSession, startServer, updateService } from "../../packages/api/index.ts";
+import {
+  documentSession,
+  shellService,
+  startServer,
+  updateService,
+} from "../../packages/api/index.ts";
 import { loadOpenTabs } from "../../packages/api/open-tabs.ts";
 import {
   DEFAULT_WINDOW_FRAME,
@@ -13,6 +18,7 @@ import {
 } from "../../packages/api/window-state.ts";
 import { APP_NAME } from "../../shared/constants.ts";
 import { installCliCommand } from "./installCli.ts";
+import { holdUnsavedWork, type LeaveEvent, quitGuard } from "./leaving.ts";
 import {
   applyUpdate,
   check,
@@ -164,7 +170,11 @@ function buildApplicationMenu(): void {
           { type: "separator" },
           { label: `Install '${APP_NAME}' Command in PATH`, action: "install-cli" },
           { type: "separator" },
-          { label: "Quit", role: "quit", accelerator: "q" },
+          { label: `Hide ${APP_NAME}`, role: "hide", accelerator: "CmdOrCtrl+H" },
+          { label: "Hide Others", role: "hideOthers", accelerator: "CmdOrCtrl+Option+H" },
+          { label: "Show All", role: "showAll" },
+          { type: "separator" },
+          { label: `Quit ${APP_NAME}`, role: "quit", accelerator: "q" },
         ],
       },
       {
@@ -175,6 +185,11 @@ function buildApplicationMenu(): void {
           { label: "Save", action: "app:save-document", accelerator: "CmdOrCtrl+S" },
           { type: "separator" },
           { label: "Close Tab", action: "app:close-tab", accelerator: "CmdOrCtrl+W" },
+          {
+            label: "Reopen Closed Tab",
+            action: "app:reopen-closed-tab",
+            accelerator: "CmdOrCtrl+Shift+T",
+          },
         ],
       },
       {
@@ -192,6 +207,8 @@ function buildApplicationMenu(): void {
           { role: "selectAll" },
           { type: "separator" },
           { label: "Find…", action: "app:find-in-document", accelerator: "CmdOrCtrl+F" },
+          { label: "Find Next", action: "app:find-next", accelerator: "CmdOrCtrl+G" },
+          { label: "Find Previous", action: "app:find-previous", accelerator: "CmdOrCtrl+Shift+G" },
         ],
       },
       {
@@ -213,6 +230,28 @@ function buildApplicationMenu(): void {
             action: "app:toggle-notes-sidebar",
             accelerator: "CmdOrCtrl+2",
           },
+          { type: "separator" },
+          { label: "Larger Text", action: "app:larger-text", accelerator: "CmdOrCtrl+Plus" },
+          { label: "Smaller Text", action: "app:smaller-text", accelerator: "CmdOrCtrl+Minus" },
+          { label: "Reset Text Settings", action: "app:reset-text", accelerator: "CmdOrCtrl+0" },
+          { type: "separator" },
+          {
+            label: "Toggle Full Screen",
+            role: "toggleFullScreen",
+            accelerator: "CmdOrCtrl+Control+F",
+          },
+        ],
+      },
+      {
+        label: "Window",
+        submenu: [
+          { label: "Minimize", role: "minimize", accelerator: "CmdOrCtrl+M" },
+          { label: "Zoom", role: "zoom" },
+          { type: "separator" },
+          { label: "Next Tab", action: "app:next-tab", accelerator: "CmdOrCtrl+Shift+]" },
+          { label: "Previous Tab", action: "app:previous-tab", accelerator: "CmdOrCtrl+Shift+[" },
+          { type: "separator" },
+          { label: "Bring All to Front", role: "bringAllToFront" },
         ],
       },
     ]);
@@ -387,6 +426,16 @@ const mainWindow = new BrowserWindow({
 });
 
 rememberWindowFrame(mainWindow);
+
+shellService.setHandler(({ document, unsaved }) => {
+  // The title bar is hidden on a Mac, but Mission Control, the Window menu and
+  // a Linux task bar all name the window by this.
+  mainWindow.setTitle(document ?? APP_NAME);
+  quitGuard.unsavedChanged(unsaved);
+});
+mainWindow.on("will-close", (event) => holdUnsavedWork(event as LeaveEvent));
+// Not `app.on`: that hands over the event's data, and a veto set there is lost.
+Electrobun.events.on("before-quit", holdUnsavedWork);
 
 activeApiBase = apiBase;
 activeMainWindow = mainWindow;
