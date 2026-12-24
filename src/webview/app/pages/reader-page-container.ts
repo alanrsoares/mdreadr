@@ -12,7 +12,6 @@ import {
 export type ReaderPageState = {
   pendingAnchor: BlockAnchor | null;
   documentViewMode: DocumentViewMode;
-  isDragOver: boolean;
   draft: DraftState;
 };
 
@@ -20,7 +19,6 @@ export const readerPageContainer = defineContainer("reader-page", {
   state: {
     pendingAnchor: null,
     documentViewMode: "preview",
-    isDragOver: false,
     draft: emptyDraft,
   } as ReaderPageState,
   actions: (on) => ({
@@ -28,7 +26,6 @@ export const readerPageContainer = defineContainer("reader-page", {
     documentViewModeChanged: on<DocumentViewMode>((_s, documentViewMode) => ({
       documentViewMode,
     })),
-    dragOverChanged: on<boolean>((_s, isDragOver) => ({ isDragOver })),
     draftEdited: on<{ path: string; text: string; savedContent: string }>(
       (_s, { path, text, savedContent }) => ({ draft: editDraft(path, text, savedContent) }),
     ),

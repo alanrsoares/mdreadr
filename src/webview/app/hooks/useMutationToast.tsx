@@ -1,3 +1,4 @@
+import { Button } from "@astryxdesign/core/Button";
 import { useToast } from "@astryxdesign/core/Toast";
 import { useCallback } from "react";
 import { apiErrorMessage } from "../session/reader-api.ts";
@@ -27,5 +28,18 @@ export function useMutationToast() {
     [toast],
   );
 
-  return { showError, showSuccess };
+  /** A Document with a Draft changed on disk. Returns what takes the notice down. */
+  const showDiskChange = useCallback(
+    (name: string, onDiscard: () => void) =>
+      toast({
+        type: "info",
+        body: `${name} changed on disk. Save to keep your draft, or discard it to read the new version.`,
+        isAutoHide: false,
+        uniqueID: `disk-change-${name}`,
+        endContent: <Button label="Discard draft" variant="ghost" size="sm" onClick={onDiscard} />,
+      }),
+    [toast],
+  );
+
+  return { showError, showSuccess, showDiskChange };
 }

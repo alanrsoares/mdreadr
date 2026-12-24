@@ -4,56 +4,58 @@ import type { ResizableRegion } from "@astryxdesign/core/Resizable";
 import { applyBlockEdit, applySubBlockEdit } from "@mdreadr/domain";
 import { err, ok } from "@onrails/result";
 import { useContainer, useStoreValues } from "@re-reduced/react";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { DocumentView } from "../components/DocumentView.tsx";
-import { useFileDrop } from "../hooks/useFileDrop.ts";
+import { FindBar } from "../components/FindBar.tsx";
+import { TocSidebar } from "../components/TocSidebar.tsx";
+import { useDocumentSurface } from "../hooks/useDocumentSurface.ts";
 import type { ApplyInlineEdit } from "../session/inline-edit.ts";
 import { ApplyInlineEditProvider } from "../session/inline-edit-context.tsx";
 import { ReaderTabShell } from "./ReaderTabShell.tsx";
 import { readerPageContainer } from "./reader-page-container.ts";
 
-type NotesSidebar = ResizableRegion;
-
 type UnsavedReaderTabProps = {
+  tabId: string;
   name: string;
   content: string;
-  notesSidebar: NotesSidebar;
+  notesSidebar: ResizableRegion;
   isSaving: boolean;
   isActive: boolean;
   onOpenPath: (path: string) => void;
-  onDropUnsaved: (name: string, content: string) => void;
   onDirtyChange: (tabId: string, dirty: boolean) => void;
-  onSaveAs: (content: string) => void;
+  onSaveAs: (tabId: string, content: string) => void;
 };
 
-const UNSAVED_TAB_ID = "__unsaved__";
-
 export function UnsavedReaderTab({
+  tabId,
   name,
   content: initialContent,
   notesSidebar,
   isSaving,
   isActive,
   onOpenPath,
-  onDropUnsaved,
   onDirtyChange,
   onSaveAs,
 }: UnsavedReaderTabProps) {
   const store = useContainer(readerPageContainer);
-  const { documentViewMode, isDragOver } = useStoreValues(store);
-  const readerMainRef = useRef<HTMLDivElement>(null);
+  const { documentViewMode } = useStoreValues(store);
   const [text, setText] = useState(initialContent);
   const dirty = text !== initialContent;
 
-  const drop = useFileDrop({
-    onOpenPath,
-    onDropUnsaved,
-    onDragOverChange: store.actions.dragOverChanged,
+  const saveAs = useCallback(() => onSaveAs(tabId, text), [onSaveAs, tabId, text]);
+
+  const surface = useDocumentSurface({
+    isActive,
+    kind: "markdown",
+    text,
+    viewMode: documentViewMode,
+    onViewModeChange: store.actions.documentViewModeChanged,
+    onSave: saveAs,
   });
 
   useEffect(() => {
-    onDirtyChange(UNSAVED_TAB_ID, dirty);
-  }, [dirty, onDirtyChange]);
+    onDirtyChange(tabId, dirty);
+  }, [tabId, dirty, onDirtyChange]);
 
   const applyInlineEdit: ApplyInlineEdit = (anchor, newMarkdown, target) => {
     const updated = target
@@ -67,17 +69,8 @@ export function UnsavedReaderTab({
   return (
     <ReaderTabShell
       notesSidebar={notesSidebar}
-      mainRef={readerMainRef}
-      drop={drop}
-      isDragOver={isDragOver}
-      outline={
-        <EmptyState
-          isCompact
-          className="reader-empty-enter h-full justify-center"
-          title="No table of contents"
-          description="Save this document to outline its headings."
-        />
-      }
+      mainRef={surface.mainRef}
+      outline={<TocSidebar {...surface.outline} documentKey={tabId} />}
       notes={
         <EmptyState
           isCompact
@@ -94,25 +87,22 @@ export function UnsavedReaderTab({
           notes={[]}
           isActive={isActive}
           viewMode={documentViewMode}
-          onViewModeChange={store.actions.documentViewModeChanged}
           onOpenDocument={onOpenPath}
           editorValue={text}
           onEditorChange={setText}
+          {...surface.view}
+          findBar={surface.find.isOpen ? <FindBar find={surface.find} /> : undefined}
           chromeEnd={
-            documentViewMode === "edit" || dirty ? (
-              <Button
-                label="Save As…"
-                variant="primary"
-                size="sm"
-                isLoading={isSaving}
-                onClick={() => onSaveAs(text)}
-              />
-            ) : undefined
+            <Button
+              label="Save As…"
+              variant="primary"
+              size="sm"
+              isLoading={isSaving}
+              onClick={saveAs}
+            />
           }
         />
       </ApplyInlineEditProvider>
     </ReaderTabShell>
   );
 }
-
-export { UNSAVED_TAB_ID };

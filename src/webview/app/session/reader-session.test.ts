@@ -114,6 +114,8 @@ function createInMemoryReaderApi() {
     },
     async downloadUpdate() {},
     async applyUpdate() {},
+    async revealFile() {},
+    async reportShell() {},
     log() {},
   };
 

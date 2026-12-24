@@ -6,6 +6,7 @@ import { TextInput } from "@astryxdesign/core/TextInput";
 import { type KeyboardEvent, useEffect, useRef } from "react";
 import type { DocumentFind } from "../hooks/useDocumentFind.ts";
 import { ChevronDownIcon, ChevronUpIcon, CloseIcon, SearchIcon } from "../icons.tsx";
+import { shortcutLabel } from "../platform.ts";
 import { FindBarShell, FindCount } from "../ui/layout.tsx";
 
 export type FindBarProps = { find: DocumentFind };
@@ -23,13 +24,15 @@ export type FindBarProps = { find: DocumentFind };
 export function FindBar({ find }: FindBarProps) {
   const inputRef = useRef<HTMLInputElement>(null);
 
-  // Every route in (the shortcut, the menu) opens with the caret in the field,
-  // and re-opening on a term already there selects it, so the next keystroke
-  // replaces the search rather than extending it.
+  // Every route in (the shortcut, the menu) puts the caret in the field, also
+  // when the bar is already up and focus has gone back to the Document. A term
+  // already there is selected, so the next keystroke replaces the search rather
+  // than extending it.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the count is the request.
   useEffect(() => {
     inputRef.current?.focus();
     inputRef.current?.select();
-  }, []);
+  }, [find.openCount]);
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (event.key === "Escape") {
@@ -69,7 +72,7 @@ export function FindBar({ find }: FindBarProps) {
         </FindCount>
         <IconButton
           label="Previous match"
-          tooltip="Previous match"
+          tooltip={`Previous match (${shortcutLabel("G", { shift: true })})`}
           variant="ghost"
           size="sm"
           isDisabled={find.total === 0}
@@ -78,7 +81,7 @@ export function FindBar({ find }: FindBarProps) {
         />
         <IconButton
           label="Next match"
-          tooltip="Next match"
+          tooltip={`Next match (${shortcutLabel("G")})`}
           variant="ghost"
           size="sm"
           isDisabled={find.total === 0}

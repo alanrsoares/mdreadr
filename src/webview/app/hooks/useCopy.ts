@@ -1,6 +1,6 @@
 import { useCallback } from "react";
 import { copyText } from "../clipboard.ts";
-import { useMutationToast } from "./useMutationToast.ts";
+import { useMutationToast } from "./useMutationToast.tsx";
 
 /**
  * Copy with a result the reader can see. `copyText` can fail for reasons the

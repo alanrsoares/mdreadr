@@ -1,7 +1,8 @@
 import type { CreateNoteRequest, DocumentRef, Note, NoteStatus, Suggestion } from "@mdreadr/domain";
+import { tabAfterClosing } from "@mdreadr/domain";
 import { type UseQueryResult, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect } from "react";
-import { useMutationToast } from "../hooks/useMutationToast.ts";
+import { useMutationToast } from "../hooks/useMutationToast.tsx";
 import type { ReaderApi, SessionSnapshot, TabSummary, TabsResult } from "./reader-api.ts";
 import {
   loadNotesFlow,
@@ -99,8 +100,8 @@ export function useReaderSession(
   const createNoteMutation = useMutation({
     mutationFn: (input: CreateNoteRequest) => readerApi.createNote(input),
     onSuccess: () => {
+      // No toast: the note is already in the column the reader wrote it in.
       invalidateNotes();
-      showSuccess("Note added");
       callbacks.onNoteCreated?.();
     },
     onError: (error) => {
@@ -229,6 +230,8 @@ export type DocumentTabs = {
   /** `undefined` until they are known. */
   recents: string[] | undefined;
   forgetRecent: (path: string) => void;
+  /** Shows the file in the platform's file manager. */
+  reveal: (path: string) => void;
   activateTab: (id: string) => void;
   closeTab: (id: string) => void;
   open: (path: string) => void;
@@ -303,6 +306,13 @@ export function useDocumentTabs(
     },
   });
 
+  const revealMutation = useMutation({
+    mutationFn: (path: string) => readerApi.revealFile(path),
+    onError: (error) => {
+      showError("Show file", error);
+    },
+  });
+
   const invalidateAfterTabChange = useCallback(() => {
     invalidateTabs();
     invalidateSession();
@@ -347,12 +357,17 @@ export function useDocumentTabs(
       await queryClient.cancelQueries({ queryKey: ["tabs"] });
       const previousTabs = queryClient.getQueryData<TabsResult>(["tabs"]);
       if (previousTabs) {
-        const tabs = previousTabs.tabs.filter((tab) => tab.id !== id);
         queryClient.setQueryData<TabsResult>(["tabs"], {
-          tabs,
-          // Mirrors the server's fallback: closing the active tab hands focus to
-          // the first tab still open (SessionStore.closeTab).
-          activeId: previousTabs.activeId === id ? (tabs[0]?.id ?? null) : previousTabs.activeId,
+          tabs: previousTabs.tabs.filter((tab) => tab.id !== id),
+          // Asks what the server asks (SessionStore.closeTab), so its answer
+          // finds the same Tab in front.
+          activeId:
+            previousTabs.activeId === id
+              ? tabAfterClosing(
+                  previousTabs.tabs.map((tab) => tab.id),
+                  id,
+                )
+              : previousTabs.activeId,
         });
       }
       return { previousTabs };
@@ -454,6 +469,9 @@ export function useDocumentTabs(
     recents: recentsQuery.isPending ? undefined : (recentsQuery.data ?? []),
     forgetRecent: (path: string) => {
       forgetRecentMutation.mutate(path);
+    },
+    reveal: (path) => {
+      revealMutation.mutate(path);
     },
     activateTab: (id) => {
       activateTabMutation.mutate(id);

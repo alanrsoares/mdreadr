@@ -6,6 +6,7 @@ import { useMemo, useRef } from "react";
 import packageJson from "../../../../package.json";
 import { useCopy } from "../hooks/useCopy.ts";
 import { DocumentIcon } from "../icons.tsx";
+import { isApplePlatform } from "../platform.ts";
 import { RecentItemActions, RecentItemRow } from "../ui/layout.tsx";
 import { fileGlyph } from "./FileGlyph.tsx";
 import { formatDisplayPath, formatRecentMenuLabels, pathFileName } from "./path-display.ts";
@@ -17,6 +18,7 @@ type RecentSideNavItemProps = {
   isSelected: boolean;
   isOpening: boolean;
   onOpen: () => void;
+  onReveal: () => void;
   onForget: () => void;
 };
 
@@ -27,6 +29,7 @@ function RecentSideNavItem({
   isSelected,
   isOpening,
   onOpen,
+  onReveal,
   onForget,
 }: RecentSideNavItemProps) {
   const copy = useCopy();
@@ -52,6 +55,10 @@ function RecentSideNavItem({
               alignment="end"
               items={[
                 { label: "Copy path", onClick: () => void copy(path, "Path") },
+                {
+                  label: isApplePlatform() ? "Reveal in Finder" : "Show in file manager",
+                  onClick: onReveal,
+                },
                 { type: "divider" },
                 {
                   label: "Remove from recents",
@@ -81,6 +88,7 @@ type RecentsSidebarProps = {
   openingPath?: string | null;
   homeDirectory?: string;
   onOpen: (path: string) => void;
+  onReveal: (path: string) => void;
   onForget: (path: string) => void;
 };
 
@@ -90,6 +98,7 @@ export function RecentsSidebar({
   openingPath = null,
   homeDirectory,
   onOpen,
+  onReveal,
   onForget,
 }: RecentsSidebarProps) {
   const paths = knownPaths ?? NO_PATHS;
@@ -132,6 +141,7 @@ export function RecentsSidebar({
                 isSelected={path === selectedPath}
                 isOpening={path === openingPath}
                 onOpen={() => onOpen(path)}
+                onReveal={() => onReveal(path)}
                 onForget={() => onForget(path)}
               />
             );
