@@ -1,6 +1,7 @@
 import { Button } from "@astryxdesign/core/Button";
 import { useToast } from "@astryxdesign/core/Toast";
 import { useCallback } from "react";
+import { pathFileName } from "../components/path-display.ts";
 import { apiErrorMessage } from "../session/reader-api.ts";
 
 const errorMessage = (error: unknown): string =>
@@ -30,12 +31,13 @@ export function useMutationToast() {
 
   /** A Document with a Draft changed on disk. Returns what takes the notice down. */
   const showDiskChange = useCallback(
-    (name: string, onDiscard: () => void) =>
+    (path: string, onDiscard: () => void) =>
       toast({
         type: "info",
-        body: `${name} changed on disk. Save to keep your draft, or discard it to read the new version.`,
+        body: `${pathFileName(path)} changed on disk. Save to keep your draft, or discard it to read the new version.`,
         isAutoHide: false,
-        uniqueID: `disk-change-${name}`,
+        // The path: two open Documents can share a file name.
+        uniqueID: `disk-change-${path}`,
         endContent: <Button label="Discard draft" variant="ghost" size="sm" onClick={onDiscard} />,
       }),
     [toast],

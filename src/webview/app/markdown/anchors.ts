@@ -92,16 +92,24 @@ export function keepTaskFocus(box: HTMLElement, change: () => boolean): void {
     Array.from(
       document.querySelectorAll<HTMLElement>(`.reader-flow ${TASK_BOX_SELECTOR}${IN_FRONT}`),
     );
-  const index = boxes().indexOf(box);
+  const before = boxes();
+  const index = before.indexOf(box);
+  // The change closes an open editor, and the boxes it stood in for come back.
+  // Below the editor, only the count from the end still holds.
+  const editor = document.querySelector(INLINE_EDITOR_SELECTOR);
+  const isBelowEditor =
+    editor !== null &&
+    (editor.compareDocumentPosition(box) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
+  const place = isBelowEditor ? index - before.length : index;
   if (!change()) return;
   requestAnimationFrame(() => {
-    requestAnimationFrame(() => boxes()[index]?.focus({ preventScroll: true }));
+    requestAnimationFrame(() => boxes().at(place)?.focus({ preventScroll: true }));
   });
 }
 
-/** Selector for the open inline block editor, used by callers that need to
- *  know an edit is in progress without owning that state. */
-export const INLINE_EDITOR_SELECTOR = ".reader-block-edit";
+/** Selector for the open inline block editor of the Tab in front, used by
+ *  callers that need to know an edit is in progress without owning that state. */
+export const INLINE_EDITOR_SELECTOR = `.reader-block-edit${IN_FRONT}`;
 
 /**
  * Pulses the open inline editor and puts the caret back in it. Used when a

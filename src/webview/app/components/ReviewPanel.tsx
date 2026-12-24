@@ -432,11 +432,15 @@ function ThreadItemCard({
   const { note } = item;
   const pending = pendingSuggestions(item);
   const [isConfirmingDelete, setIsConfirmingDelete] = useState(false);
+  const [isReplying, setIsReplying] = useState(false);
   const replyRef = useRef<HTMLDivElement>(null);
 
   const canReply = replyDraft.trim().length > 0;
   const submitReply = () => {
-    void onAddReply(replyDraft.trim()).then(onReplySubmitted);
+    setIsReplying(true);
+    void onAddReply(replyDraft.trim())
+      .then(onReplySubmitted)
+      .finally(() => setIsReplying(false));
   };
   const closeReply = () => {
     onToggleReply();
@@ -512,7 +516,7 @@ function ThreadItemCard({
         {isReplyOpen ? (
           <ReplyStack
             className="reader-reveal"
-            onKeyDown={writingKeys(canReply ? submitReply : undefined, closeReply)}
+            onKeyDown={writingKeys(canReply && !isReplying ? submitReply : undefined, closeReply)}
           >
             <TextArea
               label="Reply"
@@ -530,6 +534,7 @@ function ThreadItemCard({
                 size="sm"
                 tooltip={`Reply (${shortcutLabel("Enter")})`}
                 isDisabled={!canReply}
+                isLoading={isReplying}
                 onClick={submitReply}
               />
               <Button label="Cancel" variant="ghost" size="sm" onClick={closeReply} />

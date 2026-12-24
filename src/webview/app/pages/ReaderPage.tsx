@@ -50,14 +50,13 @@ function ReaderPageContent() {
   const tabRefs = useRef<Record<string, { current: ReaderTabHandle | null }>>({});
   const hasUserCollapsedNotesRef = useRef(false);
   const unsavedDropSeqRef = useRef(0);
-  const savingDropIdRef = useRef<string | null>(null);
   const closedPathsRef = useRef<string[]>([]);
 
   const tabs = useDocumentTabs(readerApi, {
     onNotesLoaded: () => setLiveMessage("Notes loaded"),
-    onSaved: () => {
-      setUnsavedDrops((drops) => drops.filter(({ id }) => id !== savingDropIdRef.current));
-      setFrontDropId(null);
+    onSaved: (savedId) => {
+      setUnsavedDrops((drops) => drops.filter(({ id }) => id !== savedId));
+      setFrontDropId((front) => (front === savedId ? null : front));
     },
   });
 
@@ -242,8 +241,7 @@ function ReaderPageContent() {
     (id: string, content: string) => {
       const drop = unsavedDrops.find((entry) => entry.id === id);
       if (!drop) return;
-      savingDropIdRef.current = id;
-      latest.current.tabs.saveDropped({ name: drop.name, content });
+      latest.current.tabs.saveDropped(id, { name: drop.name, content });
     },
     [unsavedDrops],
   );

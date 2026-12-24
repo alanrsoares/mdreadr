@@ -24,8 +24,10 @@ type Direction = "undo" | "redo";
 function run(direction: Direction): boolean {
   const focused = document.activeElement;
   if (focused instanceof HTMLElement) {
+    // `findFromDOM` looks below the element too, and with nothing focused that
+    // is the whole page: it would answer with the editor of a hidden Tab.
     const source = EditorView.findFromDOM(focused);
-    if (source) return (direction === "undo" ? undo : redo)(source);
+    if (source?.dom.contains(focused)) return (direction === "undo" ? undo : redo)(source);
 
     const write = getNearestEditorFromDOMNode(focused);
     if (write) {

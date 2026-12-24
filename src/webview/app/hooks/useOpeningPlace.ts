@@ -1,4 +1,4 @@
-import { type RefObject, useEffect, useRef } from "react";
+import { type RefObject, useEffect, useLayoutEffect, useRef } from "react";
 import { scrollToHeadingSlug } from "../markdown/anchors.ts";
 import { takeFragment } from "../session/pending-fragment.ts";
 import { foldY } from "../session/reader-geometry.ts";
@@ -11,16 +11,26 @@ import {
 /** Frames to keep looking for the block while a long Document paints. */
 const SCROLL_ATTEMPTS = 30;
 
-/** Long enough that a scroll is over: reading the place measures every block. */
-const SETTLED_MS = 200;
-
 const blocksIn = (root: HTMLElement): HTMLElement[] =>
   Array.from(root.querySelectorAll<HTMLElement>("[data-block-id]"));
 
-/** The last block that starts at or above the fold. */
-function placeAtFold(root: HTMLElement): ReadingPlace | null {
+/**
+ * The last block that starts at or above the fold. Blocks run down the page, so
+ * halving finds it: this is asked on every scroll, and measuring each block of a
+ * long Document is too much for that.
+ */
+export function placeAtFold(root: HTMLElement): ReadingPlace | null {
   const fold = foldY(root);
-  const block = blocksIn(root).findLast((element) => element.getBoundingClientRect().top <= fold);
+  const blocks = blocksIn(root);
+  let low = 0;
+  let high = blocks.length;
+  while (low < high) {
+    const middle = Math.floor((low + high) / 2);
+    const top = blocks[middle]?.getBoundingClientRect().top ?? Number.POSITIVE_INFINITY;
+    if (top <= fold) low = middle + 1;
+    else high = middle;
+  }
+  const block = blocks[low - 1];
   const blockId = block?.dataset.blockId;
   return block && blockId
     ? { blockId, offset: Math.round(fold - block.getBoundingClientRect().top) }
@@ -90,22 +100,19 @@ export function useOpeningPlace({
     return () => cancelAnimationFrame(frame);
   }, [isReading, documentPath, content, rootRef]);
 
-  useEffect(() => {
+  // A layout effect: the listener has to go before a hidden Tab or a Preview that
+  // was taken down scrolls to a place nobody read.
+  useLayoutEffect(() => {
     const root = rootRef.current;
     if (!isReading || !documentPath || !root) return;
 
-    let timer: ReturnType<typeof setTimeout> | undefined;
+    // On every scroll and not once it settles: a Tab can close before that, and
+    // its blocks go with it.
     const onScroll = () => {
-      clearTimeout(timer);
-      timer = setTimeout(() => {
-        rememberReadingPlace(documentPath, root.scrollTop === 0 ? null : placeAtFold(root));
-      }, SETTLED_MS);
+      rememberReadingPlace(documentPath, root.scrollTop === 0 ? null : placeAtFold(root));
     };
 
     root.addEventListener("scroll", onScroll, { passive: true });
-    return () => {
-      clearTimeout(timer);
-      root.removeEventListener("scroll", onScroll);
-    };
+    return () => root.removeEventListener("scroll", onScroll);
   }, [isReading, documentPath, rootRef]);
 }

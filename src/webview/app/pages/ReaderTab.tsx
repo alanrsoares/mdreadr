@@ -12,7 +12,6 @@ import { useContainer, useSelect, useStoreValues } from "@re-reduced/react";
 import { forwardRef, memo, useCallback, useEffect, useImperativeHandle, useRef } from "react";
 import { DocumentView } from "../components/DocumentView.tsx";
 import { FindBar } from "../components/FindBar.tsx";
-import { pathFileName } from "../components/path-display.ts";
 import { ReviewPanel } from "../components/ReviewPanel.tsx";
 import { TocSidebar } from "../components/TocSidebar.tsx";
 import { useDocumentSurface } from "../hooks/useDocumentSurface.ts";
@@ -159,7 +158,7 @@ const ReaderTabInner = forwardRef<ReaderTabHandle, ReaderTabProps>(function Read
     if (prevContentRef.current === content) return;
     prevContentRef.current = content;
     if (!dirty || !documentPath || content === ownWriteRef.current) return;
-    dismissDiskChangeRef.current = showDiskChange(pathFileName(documentPath), () =>
+    dismissDiskChangeRef.current = showDiskChange(documentPath, () =>
       store.actions.draftDiscarded(),
     );
   }, [content, dirty, documentPath, showDiskChange, store]);

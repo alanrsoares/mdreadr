@@ -214,10 +214,13 @@ export function useReaderSession(
   };
 }
 
+type SaveDroppedMutationInput = { tabId: string; input: SaveDroppedDocumentInput };
+
 export type DocumentTabsCallbacks = {
   onOpened?: (path: string) => void;
   onNotesLoaded?: () => void;
-  onSaved?: () => void;
+  /** The unsaved Tab that now has a file. */
+  onSaved?: (tabId: string) => void;
 };
 
 export type DocumentTabs = {
@@ -236,7 +239,7 @@ export type DocumentTabs = {
   closeTab: (id: string) => void;
   open: (path: string) => void;
   pick: () => void;
-  saveDropped: (input: SaveDroppedDocumentInput) => void;
+  saveDropped: (tabId: string, input: SaveDroppedDocumentInput) => void;
   load: () => Promise<void>;
   refresh: () => void;
   isOpening: boolean;
@@ -434,13 +437,13 @@ export function useDocumentTabs(
   });
 
   const saveDroppedDocumentMutation = useMutation({
-    mutationFn: (input: SaveDroppedDocumentInput) => saveDroppedDocumentFlow(readerApi, input),
-    onSuccess: (outcome) => {
+    mutationFn: ({ input }: SaveDroppedMutationInput) => saveDroppedDocumentFlow(readerApi, input),
+    onSuccess: (outcome, { tabId }) => {
       if (outcome.kind !== "saved") return;
       invalidateAfterTabChange();
       invalidateRecents();
       showSuccess("Document saved");
-      callbacks.onSaved?.();
+      callbacks.onSaved?.(tabId);
     },
     onError: (error) => {
       showError("Save dropped file", error);
@@ -485,8 +488,8 @@ export function useDocumentTabs(
     pick: () => {
       pickDocumentMutation.mutate();
     },
-    saveDropped: (input) => {
-      saveDroppedDocumentMutation.mutate(input);
+    saveDropped: (tabId, input) => {
+      saveDroppedDocumentMutation.mutate({ tabId, input });
     },
     load: async () => {
       await loadNotesMutation.mutateAsync();
