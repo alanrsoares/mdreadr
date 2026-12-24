@@ -1,26 +1,33 @@
 import { describe, expect, test } from "bun:test";
 import { javascriptLanguage } from "@codemirror/lang-javascript";
-import { markdownLanguage } from "@codemirror/lang-markdown";
 import type { Language } from "@codemirror/language";
 import { highlightTree } from "@lezer/highlight";
-import { astryxHighlightStyle } from "./astryx-highlight.ts";
+import { astryxHighlightStyle, readerMarkdown } from "./astryx-highlight.ts";
 
 const rules = (): string => astryxHighlightStyle.module?.getRules() ?? "";
 
-/** The declarations the style ends up applying to the token covering `text`. */
+/** The declarations that apply to the token covering `text`, in the order of the sheet. */
 function declarationsFor(language: Language, code: string, text: string): string {
   const start = code.indexOf(text);
   expect(start).toBeGreaterThanOrEqual(0);
 
-  const classNames: string[] = [];
+  const classNames = new Set<string>();
   highlightTree(language.parser.parse(code), astryxHighlightStyle, (from, to, classes) => {
-    if (from <= start && to >= start + text.length) classNames.push(...classes.split(" "));
+    if (from > start || to < start + text.length) return;
+    for (const className of classes.split(" ")) classNames.add(className);
   });
 
-  return classNames
-    .map((className) => rules().split(`.${className} {`)[1]?.split("}")[0] ?? "")
+  return [...rules().matchAll(/\.(\S+) \{([^}]*)\}/g)]
+    .filter(([, className = ""]) => classNames.has(className))
+    .map(([, , declarations = ""]) => declarations)
     .join(" ");
 }
+
+const markdownLanguage = readerMarkdown().language;
+
+/** The colour that shows: of the rules that apply, the last one in the sheet wins. */
+const colorOf = (language: Language, code: string, text: string): string | undefined =>
+  [...declarationsFor(language, code, text).matchAll(/color: ([^;]+);/g)].at(-1)?.[1];
 
 describe("code tokens resolve to astryx slots", () => {
   const code = "const total = 1; // sum\nfunction add(x) { return 'a'; }";
@@ -56,9 +63,33 @@ describe("markdown prose keeps its shape", () => {
     expect(declarations).not.toContain("color:");
   });
 
-  test("a heading marker is punctuation, so the prose stays the loud part", () => {
-    expect(declarationsFor(markdownLanguage, "# Title\n", "#")).toContain(
-      "color: var(--color-syntax-punctuation);",
+  test.each([
+    ["# Title\n", "#", "punctuation"],
+    ["# Title\n", "Title", "keyword"],
+    ["- item\n", "-", "operator"],
+    ["- [x] done\n", "[x]", "constant"],
+    ["run `bun` now\n", "bun", "string"],
+    ["see [plan](plan.md)\n", "plan.md", "string"],
+    ["> run `bun` now\n", "bun", "string"],
+    ["> # Title\n", "Title", "keyword"],
+    ["| a | b |\n|---|---|\n| 1 | 2 |\n", "|---|---|", "punctuation"],
+  ])("in %j, %s shows in the %s colour", (code, text, slot) => {
+    expect(colorOf(markdownLanguage, code, text)).toBe(`var(--color-syntax-${slot})`);
+  });
+
+  test("a link in a quote keeps the link colour, and the words stay quiet", () => {
+    const quote = "> see [plan](plan.md)\n";
+    expect(colorOf(markdownLanguage, quote, "plan")).toBe("var(--color-text-accent)");
+    expect(colorOf(markdownLanguage, quote, "see")).toBe("var(--color-text-secondary)");
+  });
+
+  test("inline code keeps the code font", () => {
+    expect(declarationsFor(markdownLanguage, "run `bun` now\n", "bun")).toContain(
+      "font-family: var(--font-family-code);",
     );
+  });
+
+  test("plain text in a fence is not taken for inline code", () => {
+    expect(colorOf(markdownLanguage, "```\nplain\n```\n", "plain")).toBeUndefined();
   });
 });

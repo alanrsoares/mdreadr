@@ -1,5 +1,7 @@
+import { markdown, markdownLanguage } from "@codemirror/lang-markdown";
 import { HighlightStyle } from "@codemirror/language";
-import { tags } from "@lezer/highlight";
+import { languages } from "@codemirror/language-data";
+import { styleTags, tags } from "@lezer/highlight";
 import { syntaxColor } from "../theme/syntax-slots.ts";
 
 /**
@@ -35,19 +37,23 @@ const codeTags = [
   { tag: [tags.punctuation, tags.meta], slot: "punctuation" },
 ] as const;
 
+/** Inline code only. The grammar tags the text of a whole fence `monospace` too. */
+const inlineCode = tags.special(tags.monospace);
+
 /**
- * Prose has no slot in a code palette: astryx gives colours to tokens, not to
- * headings. These carry the weight, slant and rule the reader renders them
- * with instead, so markdown source still reads as marked-up prose.
+ * Markdown source, coloured so its parts can be told apart at a glance: the
+ * structure in the code palette, the words themselves in the text colour.
  */
 const proseTags = [
-  { tag: tags.heading, color: "var(--color-text-primary)", fontWeight: "bold" },
+  // First, so a link or a heading inside a quote still shows in its own colour.
+  { tag: tags.quote, color: "var(--color-text-secondary)" },
+  { tag: tags.heading, color: syntaxColor("keyword"), fontWeight: "bold" },
   { tag: tags.strong, fontWeight: "bold" },
   { tag: tags.emphasis, fontStyle: "italic" },
   { tag: tags.strikethrough, textDecoration: "line-through" },
-  { tag: tags.link, color: "var(--color-text-accent)", textDecoration: "underline" },
+  { tag: tags.link, color: "var(--color-text-accent)" },
   { tag: tags.monospace, fontFamily: "var(--font-family-code)" },
-  { tag: tags.quote, color: "var(--color-text-secondary)" },
+  { tag: inlineCode, color: syntaxColor("string"), fontFamily: "var(--font-family-code)" },
   { tag: tags.invalid, color: "var(--color-text-red)" },
   { tag: tags.inserted, color: "var(--color-text-green)" },
   { tag: tags.deleted, color: "var(--color-text-red)" },
@@ -55,11 +61,26 @@ const proseTags = [
 ];
 
 /**
+ * Markdown as the reader renders it: GitHub's dialect, so a task box is a task
+ * box and not a link, and a table is a table. A fence gets its own grammar,
+ * loaded when one is met.
+ */
+export const readerMarkdown = () =>
+  markdown({
+    base: markdownLanguage,
+    codeLanguages: languages,
+    extensions: { props: [styleTags({ InlineCode: inlineCode, ListMark: tags.operator })] },
+  });
+
+/**
  * One style for both colour schemes: every custom property behind it is a
  * `light-dark()` pair, so the theme switch repaints without a second
  * `HighlightStyle` and without re-creating the editor's extensions.
+ *
+ * Order decides: the `#` of a heading is both heading and punctuation, and the
+ * later rule wins. Tokens come last, so a marker stays quiet inside its prose.
  */
 export const astryxHighlightStyle = HighlightStyle.define([
-  ...codeTags.map(({ tag, slot }) => ({ tag, color: syntaxColor(slot) })),
   ...proseTags,
+  ...codeTags.map(({ tag, slot }) => ({ tag, color: syntaxColor(slot) })),
 ]);
